@@ -814,12 +814,13 @@ class SNAPS_assigner:
         preds["Dummy_res"] = False
         obs["Dummy_SS"] = False
 
-        # Create dummy observations for each proline residue
+        # Create dummy observations for each proline residue, if needed
         # When probabilities are assigned, each proline observation will only match to its own proline
         prolines = preds[preds.Res_type=="P"].Res_name
         proline_obs = pd.DataFrame(index=prolines, columns=obs.columns)
         proline_obs["SS_name"] = prolines
         proline_obs["Dummy_SS"] = True
+        proline_obs = proline_obs[~proline_obs.SS_name.isin(obs.SS_name)]   # Don't create dummy spins sytems for and prolines that are already in obs
         obs = pd.concat([obs, proline_obs])
 
         # Add extra dummy residues or spin systems, so that there are equal numbers
@@ -1283,7 +1284,7 @@ class SNAPS_assigner:
             return(None)
         else:
             # Start with empty mismatch and consistent_links matrixes
-            mismatch_matrix = pd.DataFrame(0,
+            mismatch_matrix = pd.DataFrame(0.0,
                                            index=obs["SS_name"],
                                            columns=obs["SS_name"])
             mismatch_matrix.columns.name = "i"
