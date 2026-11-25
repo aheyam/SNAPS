@@ -140,15 +140,23 @@ for i in range(args.N):
     
     # Print observed data
     columns = ["Res_name"]+pars["atom_list"]+pars["seq_atom_list"]
-    obs_df = synthetic_datasets[i].loc[:, columns]
-    obs_df.to_csv(target_dir/"observed_shifts.csv", float_format="%.2f", index=False)
+    obs_df = synthetic_datasets[i].loc[synthetic_datasets[i].Res_type!="P", columns]    # remove prolines and unneeded columns
+    obs_df = obs_df.rename(columns={"Res_name":"SS_name"})
+    obs_df.to_csv(target_dir/"observed_shifts.tsv", float_format="%.2f", index=False, sep="\t")
 
     # Print predictions
     columns = ["Res_N", "Res_type"] + [atom+"_pred" for atom in (pars["atom_list"]+pars["seq_atom_list"])]
     preds_df = synthetic_datasets[i].loc[:, columns]
     preds_df.to_csv(target_dir/"predicted_shifts.csv", float_format="%.2f", index=False)
 
-    
+    # Print predictions in shiftx2 format
+    shiftx2_df = pd.melt(preds_df, ["Res_N", "Res_type"], var_name="ATOMNAME", value_name="SHIFT")
+    shiftx2_df.ATOMNAME = shiftx2_df.ATOMNAME.str.replace("_pred","")
+    shiftx2_df = shiftx2_df[shiftx2_df.ATOMNAME.isin(pars["atom_list"])]
+    shiftx2_df =  shiftx2_df.rename(columns={"Res_N":"NUM", "Res_type":"RES"})
+    shiftx2_df = shiftx2_df.dropna()
+    shiftx2_df.to_csv(target_dir/"predicted_shifts_shiftx2.cs", float_format="%.2f", index=False)
+
 
 
 
