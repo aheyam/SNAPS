@@ -211,9 +211,9 @@ def runSNAPS(system_args):
         a.prob_matrix = a.prob_matrix.div(a.prob_matrix.sum(axis=1), axis="rows")
     
     # Test of probability normalisation
-    for i in range(20):
-        a.prob_matrix = a.prob_matrix.div(a.prob_matrix.sum(axis=0), axis="columns")
-        a.prob_matrix = a.prob_matrix.div(a.prob_matrix.sum(axis=1), axis="rows")
+    # for i in range(20):
+    #     a.prob_matrix = a.prob_matrix.div(a.prob_matrix.sum(axis=0), axis="columns")
+    #     a.prob_matrix = a.prob_matrix.div(a.prob_matrix.sum(axis=1), axis="rows")
 
     a.log_prob_matrix = a.calc_log_prob_matrix()
     # a.calc_log_prob_matrix_old()
