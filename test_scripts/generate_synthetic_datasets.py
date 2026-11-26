@@ -59,7 +59,10 @@ for atom in pars["atom_list"]:
     pred_stdev[pred_stdev<0] = 0    # Set stdev to 0 if the calculated stdev is -ve
 
 #### Generate the synthetic data
-rng = np.random.default_rng(seed=args.seed)   # Set up numpy random number generator
+# Set up numpy random number generators
+rng_seq = np.random.default_rng(seed=args.seed)   
+rng_shift = np.random.default_rng(seed=args.seed+1)
+rng_missing = np.random.default_rng(seed=args.seed+2)
 
 synthetic_datasets = []
 
@@ -73,8 +76,7 @@ aa_prob = [x/sum(aa_prob) for x in aa_prob]     # Scale probabilities so they eq
 
 for x in range(args.N):
     # Generate the sequence
-    sequence_list = [rng.choice(aa_list, p=aa_prob) for i in range(args.seq_length)]
-
+    sequence_list = [rng_seq.choice(aa_list, p=aa_prob) for i in range(args.seq_length)]
 
     df = pd.DataFrame({"Res_N":range(1,args.seq_length+1), "Res_type":sequence_list})
     df["Res_name"] = df.Res_N.astype(str) + df.Res_type
@@ -88,12 +90,12 @@ for x in range(args.N):
         df[atom+"_pred"] = np.nan
         for res in df.Res_type.unique():
             mask = df.Res_type == res
-            df.loc[mask, atom+"_pred"] = rng.normal(loc=obs_mean.loc[res, atom], scale=pred_stdev.loc[res, atom], size=mask.sum())
+            df.loc[mask, atom+"_pred"] = rng_shift.normal(loc=obs_mean.loc[res, atom], scale=pred_stdev.loc[res, atom], size=mask.sum())
         df.loc[:, atom+"_pred"] = df.loc[:, atom+"_pred"].round(decimals=2)
 
     # Generate the observed shifts
     for atom in pars["atom_list"]:
-        df[atom] = df[atom+"_pred"] + rng.normal(loc=0, scale=pars["atom_prediction_error"][atom], size=len(df.index))
+        df[atom] = df[atom+"_pred"] + rng_shift.normal(loc=0, scale=pars["atom_prediction_error"][atom], size=len(df.index))
         
         df.loc[:, atom] = df.loc[:, atom].round(decimals=2)
     
@@ -122,6 +124,26 @@ for x in range(args.N):
     df = pd.merge(df, df_p1[["N", "N_pred"]], how="left",
                     left_index=True, right_index=True, suffixes=["", "_p1"])
     df = df.rename(columns={"N_pred_p1":"N_p1_pred"})
+
+    # breakpoint()
+    atom_list_all = ["H","N","C","CA","CB","C_m1","CA_m1","CB_m1","N_m1","N_p1"]
+    atom_list_3d = ["C","CA","CB","C_m1","CA_m1","CB_m1","N_m1","N_p1"]
+    # Remove random 3D shifts
+    for atom in atom_list_3d:
+        row_mask = rng_missing.random(size=len(df.index))<pars["fraction_missing_single_shifts"]
+        df.loc[row_mask, atom] = np.nan
+
+    # Remove all 3D shifts for missing loops
+    row_mask = rng_missing.random(size=len(df.index))<pars["fraction_missing_loops"]
+    for i in range(pars["missing_loop_length"]-1):
+        row_mask = row_mask | np.roll(row_mask, 1)
+    obs_cols = atom_list_3d
+    df.loc[row_mask, obs_cols] = np.nan
+
+    # Remove observed shifts of random spin systems
+    row_mask = rng_missing.random(size=len(df.index))<pars["fraction_missing_SS"]
+    obs_cols = pars["atom_list"] + pars["seq_atom_list"]
+    df.loc[row_mask, obs_cols] = np.nan
 
     synthetic_datasets += [df.copy()]
 
