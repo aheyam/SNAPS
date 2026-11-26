@@ -98,7 +98,15 @@ for x in range(args.N):
         df[atom] = df[atom+"_pred"] + rng_shift.normal(loc=0, scale=pars["atom_prediction_error"][atom], size=len(df.index))
         
         df.loc[:, atom] = df.loc[:, atom].round(decimals=2)
-    
+
+    if pars["randomise_predictions"]: # Replace "real" redictions with unrelated randomly generated predictions
+        for atom in pars["atom_list"]:
+                df[atom+"_pred"] = np.nan
+                for res in df.Res_type.unique():
+                    mask = df.Res_type == res
+                    df.loc[mask, atom+"_pred"] = rng_shift.normal(loc=obs_mean.loc[res, atom], scale=pred_stdev.loc[res, atom], size=mask.sum())
+                df.loc[:, atom+"_pred"] = df.loc[:, atom+"_pred"].round(decimals=2)
+
     # Get rid of proline H and glycine CB
     if "H" in pars["atom_list"]:
         df.loc[df.Res_type=="P", "H"] = np.nan
@@ -126,8 +134,8 @@ for x in range(args.N):
     df = df.rename(columns={"N_pred_p1":"N_p1_pred"})
 
     # breakpoint()
-    atom_list_all = ["H","N","C","CA","CB","C_m1","CA_m1","CB_m1","N_m1","N_p1"]
-    atom_list_3d = ["C","CA","CB","C_m1","CA_m1","CB_m1","N_m1","N_p1"]
+    atom_list_all = ["H","N","C","CA","CB","HA","C_m1","CA_m1","CB_m1","N_m1","N_p1"]
+    atom_list_3d = ["C","CA","CB","HA","C_m1","CA_m1","CB_m1","N_m1","N_p1"]
     # Remove random 3D shifts
     for atom in atom_list_3d:
         row_mask = rng_missing.random(size=len(df.index))<pars["fraction_missing_single_shifts"]
