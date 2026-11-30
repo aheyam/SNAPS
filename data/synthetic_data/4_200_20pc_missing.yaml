@@ -1,0 +1,28 @@
+# Configuration file for generating synthetic data for use with SNAPS
+atom_list: # Which atom types to include. Don't change indentation.
+    - H
+    - N
+    - HA
+    - CA
+    - CB
+    - C
+seq_atom_list:
+    - CA_m1
+    - CB_m1
+    - C_m1
+    - N_m1
+    - N_p1
+atom_prediction_error: # Standard deviation of prediction error for each atom. Don't change indentation.
+    H: 0.454
+    N: 2.429
+    HA: 0.227
+    C: 1.030
+    CA: 0.932
+    CB: 1.025
+fraction_missing_single_shifts: 0.20    # The percentage of non-H,N shifts that are missing at random
+fraction_missing_SS:            0.20    # The percentage of spin systems completely missing from the data
+fraction_missing_loops:         0.067   # The percentage of residues that form the start of a missing loop (where all non-NH shifts are missing)
+missing_loop_length:            3       # The length of a missing loop
+randomise_predictions:          False    # If True, the predictions are regenerated and don't relate to the observed shifts
+generic_shift_file:             residue_shift_mean.csv      # File containing expected average chemical shift for each atom/residue pair
+generic_shift_stdev_file:       residue_shift_stdev.csv     # File containing expected standard deviation in chemical shift for each atom/residue pair
