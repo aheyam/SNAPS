@@ -44,6 +44,7 @@ path = Path(args.SNAPS_path)
 
 # Import metadata on the test datasets
 testset_df = import_testset_metadata(path)
+testset_df.to_csv(path/"data/testset/testset.csv")
 
 # Define some lists of ID's with particular characteristics
 id_all = testset_df["ID"].tolist()  # All ID's
