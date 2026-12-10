@@ -715,21 +715,24 @@ class SNAPS_assigner:
         # Remove predictions where residue type is inconsistent
         inconsistent_res_type = (aligned_preds.Res_type != aligned_preds.Pred_type)
         aligned_preds.loc[inconsistent_res_type, atom_list] = np.nan
-       
+
+        breakpoint()
+
         # Add columns for i-1 and i+1 atoms
         aligned_preds.index = aligned_preds.Res_name
         aligned_preds.index.name = None
-        preds_m1 = aligned_preds[list({"C","CA","CB", "N","Res_type","Res_name", "Res_name_p1"}.
-                              intersection(aligned_preds.columns))].copy()
+        m1_atoms = list({"C","CA","CB", "N"}.intersection(aligned_preds.columns))
+        preds_m1 = aligned_preds[["Res_type","Res_name", "Res_name_p1"]+m1_atoms].copy()
         preds_m1.index = preds_m1.Res_name_p1   # Note _p1, because we need to transfer the chemical shift to the i+1 residue!
-        aligned_preds = pd.merge(aligned_preds, preds_m1[["C","CA","CB", "N"]], how="left",
+        aligned_preds = pd.merge(aligned_preds, preds_m1[m1_atoms], how="left",
                          left_index=True, right_index=True, suffixes=["", "_m1"])
-        
-        preds_p1 = aligned_preds[list({"N","Res_type","Res_name", "Res_name_m1"}.
-                              intersection(aligned_preds.columns))].copy()
-        preds_p1.index = preds_p1.Res_name_m1   # Note _m1, because we need to transfer the chemical shift to the i-1 residue!
-        aligned_preds = pd.merge(aligned_preds, preds_p1[["N"]], how="left",
-                         left_index=True, right_index=True, suffixes=["", "_p1"])
+
+        if "N_p1" in self.pars["atom_set"]:
+            preds_p1 = aligned_preds[list({"N","Res_type","Res_name", "Res_name_m1"}.
+                                intersection(aligned_preds.columns))].copy()
+            preds_p1.index = preds_p1.Res_name_m1   # Note _m1, because we need to transfer the chemical shift to the i-1 residue!
+            aligned_preds = pd.merge(aligned_preds, preds_p1[["N"]], how="left",
+                            left_index=True, right_index=True, suffixes=["", "_p1"])
 
         # Output info to log
         self.logger.info("Aligned %d predicted residues to sequence" % ((~aligned_preds.Pred_name.isna()).sum()))

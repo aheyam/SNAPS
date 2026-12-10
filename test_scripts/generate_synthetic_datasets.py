@@ -1,6 +1,9 @@
 """
 Script to generate synthetic observed and predicted shifts for testing SNAPS
 """
+# TODO: add some noise to the sequential shifts so that eg CA and CA_m1 aren't identical
+# Also add option to mix up carbon shifts between spin systems with similar H, N shifts.
+# Maybe also a beter representation of secondary structure and unstructured regions?
 
 import numpy as np
 import pandas as pd

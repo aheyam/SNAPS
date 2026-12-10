@@ -72,6 +72,8 @@ def get_arguments(system_args):
                         help="Random seed used if simulate_pred_shifts is True")
     parser.add_argument("--test", default=None,
                         help="Test SNAPS using example data from the specified test protein")
+    parser.add_argument("--atom_set", default=None,
+                        help="Override atom_set from the config file. Accepts a comma separated list of atoms, no whitespace.")
     #TODO: Need to rethink how SS_class info is imported.
 
     # Options controlling output files
@@ -92,6 +94,7 @@ def get_arguments(system_args):
     parser.add_argument("--probability_plot",
                         action="store_true",
                         help="Output a heatmap of the residue assignment probabilities.")
+  
 
 
 
@@ -161,6 +164,9 @@ def runSNAPS(system_args):
 
     # Import config file
     a.read_config_file(args.config_file)
+    if args.atom_set is not None:
+        a.pars["atom_set"] = set(args.atom_set.split(","))
+
 
     # Import observed and predicted shifts
     importer = SNAPS_importer()
