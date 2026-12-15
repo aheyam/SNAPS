@@ -716,7 +716,7 @@ class SNAPS_assigner:
         inconsistent_res_type = (aligned_preds.Res_type != aligned_preds.Pred_type)
         aligned_preds.loc[inconsistent_res_type, atom_list] = np.nan
 
-        breakpoint()
+        # breakpoint()
 
         # Add columns for i-1 and i+1 atoms
         aligned_preds.index = aligned_preds.Res_name

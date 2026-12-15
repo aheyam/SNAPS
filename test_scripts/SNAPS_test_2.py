@@ -38,7 +38,7 @@ path = Path(args.SNAPS_path)
 #### Define datasets
 # Need to say where data is, what the files are called, what file formats, which atoms to include
 dataset_df = pd.read_csv(path/"data/all_testsets.csv", header=0)
-dataset_df.index = dataset_df.idxmax
+dataset_df.index = dataset_df.ID
 dataset_df.index.name = None
 
 if args.data=="all":
@@ -54,41 +54,27 @@ test_df = pd.DataFrame({"test_name":["basic","triplet"],
 test_df.index = test_df.test_name
 test_df.index.name = None
 
+# breakpoint()
+
 if args.test=="all":
     active_tests = test_df.test_name.unique()
 else:
     active_tests = args.test
 
-#### Function to create the SNAPS command with correct options
-# def make_cmd(id, out_dir, config_file, extra_args=[]):
-#     """Extra_args is a list of additional command line arguments"""
-#     print(out_dir, ":", id)
-#     cmd = [args.python_cmd, (path/"python/SNAPS.py").as_posix(),
-#             testset_df.loc[id, "obs_file"].as_posix(),
-#             testset_df.loc[id, "preds_file"].as_posix(),
-#             (path/"output"/out_dir/(testset_df.loc[id, "out_name"])).as_posix(),
-#             "--seq_file", path/"data/testset/BMRB_seqs"/(testset_df.loc[id, "BMRB"].astype(str)+".txt"),
-#             "--seq_numbering", str(testset_df.loc[id, "Seq_offset"]+1),
-#             "--shift_type", "test",
-#             "--pred_type", "shiftx2",
-#             "-c", (path/"config"/config_file).as_posix()]
-#     cmd = cmd + extra_args
-
-#     return(cmd)
 
 #### Run the tests
 for dataset in active_datasets:
     for test in active_tests:
         if args.assign:
-            for id in dataset_df.loc[dataset_df.dataset==dataset & dataset_df.include, "ID"]:
+            for id in dataset_df.loc[(dataset_df.dataset==dataset) & dataset_df.include, "ID"]:
                 cmd = [args.python_cmd, (path/"python/SNAPS.py").as_posix(),
-                       args.path/dataset_df.obs_file[id], 
-                       args.path/dataset_df.preds_file[id], 
-                       args.path/"output/test_2/"+dataset+"/"+test+"/"+dataset_df.out_name[id],
-                       "--seq_file", args.path/dataset_df.seq_file[id], 
-                       "-c", args.path/"config/test"/test_df.config_file[test],
+                       path/dataset_df.obs_file[id], 
+                       path/dataset_df.preds_file[id], 
+                       path/"output/test_2"/dataset/test/dataset_df.out_name[id],
+                       "--seq_file", path/dataset_df.seq_file[id], 
+                       "-c", path/"config/test"/test_df.config_file[test],
                        "--shift_type", dataset_df.obs_format[id], "--pred_type", dataset_df.preds_format[id]]
-                print(dataset+": "+test)
+                print(dataset+" - "+test+": "+id)
                 run(cmd)
 
         if args.analyse:
