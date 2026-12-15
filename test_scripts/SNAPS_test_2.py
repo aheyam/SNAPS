@@ -65,17 +65,50 @@ else:
 #### Run the tests
 for dataset in active_datasets:
     for test in active_tests:
+        id_list = dataset_df.loc[(dataset_df.dataset==dataset) & dataset_df.include, "ID"]
         if args.assign:
-            for id in dataset_df.loc[(dataset_df.dataset==dataset) & dataset_df.include, "ID"]:
-                cmd = [args.python_cmd, (path/"python/SNAPS.py").as_posix(),
-                       path/dataset_df.obs_file[id], 
-                       path/dataset_df.preds_file[id], 
-                       path/"output/test_2"/dataset/test/dataset_df.out_name[id],
-                       "--seq_file", path/dataset_df.seq_file[id], 
-                       "-c", path/"config/test"/test_df.config_file[test],
-                       "--shift_type", dataset_df.obs_format[id], "--pred_type", dataset_df.preds_format[id]]
-                print(dataset+" - "+test+": "+id)
-                run(cmd)
+            count = 0
+            for id in id_list:
+                if args.assign:
+                    cmd = [args.python_cmd, (path/"python/SNAPS.py").as_posix(),
+                        path/dataset_df.obs_file[id], 
+                        path/dataset_df.preds_file[id], 
+                        path/"output/test_2"/dataset/test/dataset_df.out_name[id],
+                        "--seq_file", path/dataset_df.seq_file[id], 
+                        "-c", path/"config/test"/test_df.config_file[test],
+                        "--shift_type", dataset_df.obs_format[id], "--pred_type", dataset_df.preds_format[id]]
+                    print(dataset+" - "+test+": "+id)
+                    run(cmd)
+                count += 1
+                if args.N is not None and count >= int(args.N):
+                    break
 
         if args.analyse:
-            pass
+            assignment_results = collect_assignment_results(path/"output"/"test_2"/dataset/test, dataset_df, ID_list=id_list, output_file="assignment_results.tsv")
+            assignment_summary = summarise_results(assignment_results)
+            assignment_summary.to_csv(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv", sep="\t", float_format="%.3f")
+
+
+#### Summarise all the results
+if args.analyse:
+    # Collect the summaries into a single dataframe
+    summary_df = None
+    for dataset in active_datasets:
+        for test in active_tests:
+            tmp = pd.read_table(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv")
+            tmp["Dataset"] = dataset
+            tmp["Test"] = test
+
+            if summary_df is None:
+                summary_df = tmp
+            else:
+                summary_df = pd.concat([summary_df, tmp])
+    
+    # Summarise everything together
+    plt = ggplot(data=summary_df[summary_df.ID!="Sum"], mapping=aes(x="Test", y="Pc_correct")) 
+    plt = plt + facet_grid(rows="Dataset")
+    plt = plt + stat_summary(fun_y=np.mean, geom="bar")
+    plt = plt + geom_point(alpha=0.75, position="jitter")
+    # plt = plt + stat_summary(fun_y=np.mean, geom="text", label="Pc_correct")
+    # plt = plt + geom_text(aes(label="Pc_correct"), data=summary_df[summary_df.ID=="Sum"], va="top", position=position_dodge(width=0.9), size=8)
+    plt.save(path/"output"/"test_2"/"summary_all.pdf", height=210, width=297, units="mm", verbose=False)
