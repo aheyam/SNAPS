@@ -48,9 +48,9 @@ else:
 
 #### Define tests to run
 # Need to say what config file to use,
-test_df = pd.DataFrame({"test_name":["basic","triplet"],
-                        "config_file":["config_basic.yaml","config_generic_triplet.yaml"],
-                        "assignment_file":["assign_df.tsv","triplet_assign_df_iteration_1.tsv"]})
+test_df = pd.DataFrame({"test_name":["basic","generic","triplet"],
+                        "config_file":["config_basic.yaml","config_generic_preds.yaml", "config_generic_triplet.yaml"],
+                        "assignment_file":["assign_df.tsv","assign_df.tsv","triplet_assign_df_iteration_5.tsv"]})
 test_df.index = test_df.test_name
 test_df.index.name = None
 
@@ -65,9 +65,10 @@ else:
 #### Run the tests
 for dataset in active_datasets:
     for test in active_tests:
-        id_list = dataset_df.loc[(dataset_df.dataset==dataset) & dataset_df.include, "ID"]
+        id_list = list(dataset_df.loc[(dataset_df.dataset==dataset) & dataset_df.include, "ID"])
+        if args.N is not None:
+            id_list = id_list[0:int(args.N)]
         if args.assign:
-            count = 0
             for id in id_list:
                 if args.assign:
                     cmd = [args.python_cmd, (path/"python/SNAPS.py").as_posix(),
@@ -79,12 +80,9 @@ for dataset in active_datasets:
                         "--shift_type", dataset_df.obs_format[id], "--pred_type", dataset_df.preds_format[id]]
                     print(dataset+" - "+test+": "+id)
                     run(cmd)
-                count += 1
-                if args.N is not None and count >= int(args.N):
-                    break
 
         if args.analyse:
-            assignment_results = collect_assignment_results(path/"output"/"test_2"/dataset/test, dataset_df, ID_list=id_list, output_file="assignment_results.tsv")
+            assignment_results = collect_assignment_results(path/"output"/"test_2"/dataset/test, dataset_df, ID_list=id_list, assignment_file=test_df.assignment_file[test], output_file="assignment_results.tsv")
             assignment_summary = summarise_results(assignment_results)
             assignment_summary.to_csv(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv", sep="\t", float_format="%.3f")
 
