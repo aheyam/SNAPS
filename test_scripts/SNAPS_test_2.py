@@ -77,14 +77,23 @@ for dataset in active_datasets:
                         path/"output/test_2"/dataset/test/dataset_df.out_name[id],
                         "--seq_file", path/dataset_df.seq_file[id], 
                         "-c", path/"config/test"/test_df.config_file[test],
-                        "--shift_type", dataset_df.obs_format[id], "--pred_type", dataset_df.preds_format[id]]
+                        "--shift_type", dataset_df.obs_format[id], 
+                        "--pred_type", dataset_df.preds_format[id],
+                        "--atom_set", dataset_df.atom_set[id]]
                     print(dataset+" - "+test+": "+id)
                     run(cmd)
 
         if args.analyse:
-            assignment_results = collect_assignment_results(path/"output"/"test_2"/dataset/test, dataset_df, ID_list=id_list, assignment_file=test_df.assignment_file[test], output_file="assignment_results.tsv")
-            assignment_summary = summarise_results(assignment_results)
-            assignment_summary.to_csv(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv", sep="\t", float_format="%.3f")
+            try:
+                assignment_results = collect_assignment_results(path/"output"/"test_2"/dataset/test, 
+                                                                dataset_df, ID_list=id_list, 
+                                                                assignment_file=test_df.assignment_file[test], 
+                                                                output_file="assignment_results.tsv")
+                assignment_summary = summarise_results(assignment_results)
+                assignment_summary.to_csv(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv", sep="\t", float_format="%.3f")
+            except FileNotFoundError:
+                print("File", (path/"output"/"test_2"/dataset/test/test_df.assignment_file[test]).as_posix(), "not found.")
+
 
 
 #### Summarise all the results
@@ -93,20 +102,27 @@ if args.analyse:
     summary_df = None
     for dataset in active_datasets:
         for test in active_tests:
-            tmp = pd.read_table(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv")
-            tmp["Dataset"] = dataset
-            tmp["Test"] = test
+            try:
+                tmp = pd.read_table(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv")
+                tmp["Dataset"] = dataset
+                tmp["Test"] = test
 
-            if summary_df is None:
-                summary_df = tmp
-            else:
-                summary_df = pd.concat([summary_df, tmp])
+                if summary_df is None:
+                    summary_df = tmp
+                else:
+                    summary_df = pd.concat([summary_df, tmp])
+            except FileNotFoundError:
+                print("File", (path/"output"/"test_2"/dataset/test/"assignment_summary.tsv").as_posix(), "not found.")
     
     # Summarise everything together
     plt = ggplot(data=summary_df[summary_df.ID!="Sum"], mapping=aes(x="Test", y="Pc_correct")) 
-    plt = plt + facet_grid(rows="Dataset")
-    plt = plt + stat_summary(fun_y=np.mean, geom="bar")
+    plt = plt + geom_bar(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y="Pc_correct"), stat="identity")
     plt = plt + geom_point(alpha=0.75, position="jitter")
-    # plt = plt + stat_summary(fun_y=np.mean, geom="text", label="Pc_correct")
-    # plt = plt + geom_text(aes(label="Pc_correct"), data=summary_df[summary_df.ID=="Sum"], va="top", position=position_dodge(width=0.9), size=8)
-    plt.save(path/"output"/"test_2"/"summary_all.pdf", height=210, width=297, units="mm", verbose=False)
+    try:
+        plt = plt + facet_grid(rows="Dataset")
+    except TypeError:
+        plt = plt + facet_grid("Dataset ~ .")
+        # plt = plt + facet_wrap("Dataset", ncol=1)
+        print("Type error when using facet_grid(rows='Dataset')")
+    plt = plt + geom_text(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y=-5, label="Pc_correct"), va="top", size=8, format_string="{:.1f}%")
+    plt.save(path/"output"/"test_2"/"summary_all.pdf", height=297, width=210, units="mm", verbose=False)
