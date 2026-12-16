@@ -65,7 +65,8 @@ for atom in pars["atom_list"]:
 # Set up numpy random number generators
 rng_seq = np.random.default_rng(seed=args.seed)   
 rng_shift = np.random.default_rng(seed=args.seed+1)
-rng_missing = np.random.default_rng(seed=args.seed+2)
+rng_wrong = np.random.default_rng(seed=args.seed+2)
+rng_missing = np.random.default_rng(seed=args.seed+3)
 
 synthetic_datasets = []
 
@@ -107,7 +108,7 @@ for x in range(args.N):
                 df[atom+"_pred"] = np.nan
                 for res in df.Res_type.unique():
                     mask = df.Res_type == res
-                    df.loc[mask, atom+"_pred"] = rng_shift.normal(loc=obs_mean.loc[res, atom], scale=pred_stdev.loc[res, atom], size=mask.sum())
+                    df.loc[mask, atom+"_pred"] = rng_wrong.normal(loc=obs_mean.loc[res, atom], scale=pred_stdev.loc[res, atom], size=mask.sum())
                 df.loc[:, atom+"_pred"] = df.loc[:, atom+"_pred"].round(decimals=2)
 
     # Get rid of proline H and glycine CB
