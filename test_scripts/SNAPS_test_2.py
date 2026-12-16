@@ -31,6 +31,7 @@ parser.add_argument("-t", "--test", nargs="+", default="all",
                     help="Specify a particular test(s) to run.")
 parser.add_argument("-d", "--data", nargs="+", default="all",
                     help="Specify a particular dataset(s) to use.")
+parser.add_argument("--strip_plot", action="store_true", help="Make strip plots when doing SNAPS assignment.")
 args = parser.parse_args()
 
 path = Path(args.SNAPS_path)
@@ -80,6 +81,8 @@ for dataset in active_datasets:
                         "--shift_type", dataset_df.obs_format[id], 
                         "--pred_type", dataset_df.preds_format[id],
                         "--atom_set", dataset_df.atom_set[id]]
+                    if args.strip_plot:
+                        cmd += ["--strip_plot"]
                     print(dataset+" - "+test+": "+id)
                     run(cmd)
 
@@ -115,9 +118,10 @@ if args.analyse:
                 print("File", (path/"output"/"test_2"/dataset/test/"assignment_summary.tsv").as_posix(), "not found.")
     
     # Summarise everything together
-    plt = ggplot(data=summary_df[summary_df.ID!="Sum"], mapping=aes(x="Test", y="Pc_correct")) 
+    plt = ggplot(data=summary_df[summary_df.ID!="Sum"], mapping=aes(x="Test", y="Pc_correct", group="ID")) 
     plt = plt + geom_bar(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y="Pc_correct"), stat="identity")
-    plt = plt + geom_point(alpha=0.75, position="jitter")
+    plt = plt + geom_point(alpha=0.75, position=position_dodge(width=0.5))
+    # plt = plt + geom_hline(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", yintercept="Pc_correct"), stat="identity")
     try:
         plt = plt + facet_grid(rows="Dataset")
     except TypeError:
