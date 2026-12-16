@@ -64,6 +64,9 @@ else:
 
 
 #### Run the tests
+assignments_df = None
+summary_df = None
+
 for dataset in active_datasets:
     for test in active_tests:
         id_list = list(dataset_df.loc[(dataset_df.dataset==dataset) & dataset_df.include, "ID"])
@@ -94,6 +97,25 @@ for dataset in active_datasets:
                                                                 output_file="assignment_results.tsv")
                 assignment_summary = summarise_results(assignment_results)
                 assignment_summary.to_csv(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv", sep="\t", float_format="%.3f")
+
+                # Combine all assignment results into a single dataframe
+                assignment_results["Dataset"] = dataset
+                assignment_results["Test"] = test
+                if assignments_df is None:
+                    assignments_df = assignment_results
+                else:
+                    assignments_df = pd.concat([assignments_df, assignment_results])
+
+                # Combine all assignment summaries into a single dataframe
+                assignment_summary["Dataset"] = dataset
+                assignment_summary["Test"] = test
+                assignment_summary.Pc_correct = assignment_summary.Pc_correct.astype(float)
+
+                if summary_df is None:
+                    summary_df = assignment_summary
+                else:
+                    summary_df = pd.concat([summary_df, assignment_summary])
+
             except FileNotFoundError:
                 print("File", (path/"output"/"test_2"/dataset/test/test_df.assignment_file[test]).as_posix(), "not found.")
 
@@ -102,26 +124,26 @@ for dataset in active_datasets:
 #### Summarise all the results
 if args.analyse:
     # Collect the summaries into a single dataframe
-    summary_df = None
-    for dataset in active_datasets:
-        for test in active_tests:
-            try:
-                tmp = pd.read_table(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv")
-                tmp["Dataset"] = dataset
-                tmp["Test"] = test
+    # summary_df = None
+    # for dataset in active_datasets:
+    #     for test in active_tests:
+    #         try:
+    #             tmp = pd.read_table(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv")
+    #             tmp["Dataset"] = dataset
+    #             tmp["Test"] = test
 
-                if summary_df is None:
-                    summary_df = tmp
-                else:
-                    summary_df = pd.concat([summary_df, tmp])
-            except FileNotFoundError:
-                print("File", (path/"output"/"test_2"/dataset/test/"assignment_summary.tsv").as_posix(), "not found.")
+    #             if summary_df is None:
+    #                 summary_df = tmp
+    #             else:
+    #                 summary_df = pd.concat([summary_df, tmp])
+    #         except FileNotFoundError:
+    #             print("File", (path/"output"/"test_2"/dataset/test/"assignment_summary.tsv").as_posix(), "not found.")
     
     # Summarise everything together
+    summary_df.Pc_correct = summary_df.Pc_correct.astype(float)
     plt = ggplot(data=summary_df[summary_df.ID!="Sum"], mapping=aes(x="Test", y="Pc_correct", group="ID")) 
     plt = plt + geom_bar(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y="Pc_correct", fill="Test"), stat="identity")
     plt = plt + geom_point(alpha=0.75, position=position_dodge(width=0.75))
-    # plt = plt + geom_hline(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", yintercept="Pc_correct"), stat="identity")
     try:
         plt = plt + facet_grid(rows="Dataset")
     except TypeError:
@@ -131,3 +153,28 @@ if args.analyse:
     plt = plt + scale_fill_brewer(type="qual", palette=6)
     plt = plt + theme_bw()
     plt.save(path/"output"/"test_2"/"summary_all.pdf", height=297, width=210, units="mm", verbose=False)
+
+    # Make a plot showing the confidence of assignments
+    # First define an ordering for the confidence levels
+    conf_type = pd.api.types.CategoricalDtype(["High","Medium","Low",
+                                                      "Unreliable","Undefined"],
+                                                     ordered=True)
+    assignments_df.Confidence = assignments_df.Confidence.astype(conf_type)
+
+    # Helper function to calculate percentages for each facet of a plot (written by Google Gemini)
+    def pct_within_panel(count, panel):
+        s = pd.Series(count)
+        panel_totals = s.groupby(panel).transform("sum")
+        return (s / panel_totals) * 100
+
+    plt = ggplot(data=assignments_df)
+    plt = plt + geom_bar(aes(x="Confidence", y=after_stat("pct_within_panel(count,PANEL)"), fill="Correct"))
+    try:
+            plt = plt + facet_grid(rows="Dataset", cols="Test")
+    except TypeError:
+        plt = plt + facet_grid("Dataset ~ Test")
+        print("Type error when using facet_grid(rows='Dataset')")
+    plt = plt + scale_fill_brewer(type="qual", palette=6)
+    plt = plt + theme_bw()
+    plt = plt + theme(axis_text_x = element_text(angle=90))
+    plt.save(path/"output"/"test_2"/"summary_confidence.pdf", height=297, width=210, units="mm", verbose=False)
