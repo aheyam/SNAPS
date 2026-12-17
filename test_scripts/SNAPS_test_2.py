@@ -38,7 +38,7 @@ path = Path(args.SNAPS_path)
 
 #### Define datasets
 # Need to say where data is, what the files are called, what file formats, which atoms to include
-dataset_df = pd.read_csv(path/"data/all_testsets.csv", header=0)
+dataset_df = pd.read_csv(path/"data/all_testsets.csv", header=0, comment="#")
 dataset_df.index = dataset_df.ID
 dataset_df.index.name = None
 
@@ -134,7 +134,6 @@ for dataset in active_datasets:
                 print("File", (path/"output"/"test_2"/dataset/test/test_df.assignment_file[test]).as_posix(), "not found.")
 
 
-
 #### Summarise all the results
 if args.analyse:
     # Collect the summaries into a single dataframe
@@ -164,7 +163,7 @@ if args.analyse:
         plt = plt + facet_grid("Dataset ~ .")
         print("Type error when using facet_grid(rows='Dataset')")
     plt = plt + geom_text(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y=-10, label="Pc_correct"), va="bottom", size=8, format_string="{:.1f}%")
-    plt = plt + scale_fill_brewer(type="qual", palette=6)
+    # plt = plt + scale_fill_brewer(type="qual", palette=6)
     plt = plt + theme_bw()
     plt.save(path/"output"/"test_2"/"summary_all.pdf", height=297, width=210, units="mm", verbose=False)
 

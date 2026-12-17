@@ -22,6 +22,7 @@ atom_prediction_error: # Standard deviation of prediction error for each atom. D
 fraction_missing_single_shifts: 0.00    # The percentage of non-H,N shifts that are missing at random
 fraction_missing_SS:            0.00    # The percentage of spin systems completely missing from the data
 fraction_missing_loops:         0.00    # The percentage of residues that form the start of a missing loop (where all non-NH shifts are missing)
+fraction_missing_preds:         0.00    # The percentage of residues with no predicted shifts (eg. because they were not present in structure)
 missing_loop_length:            3       # The length of a missing loop
 randomise_predictions:          False    # If True, the predictions are regenerated and don't relate to the observed shifts
 generic_shift_file:             residue_shift_mean.csv      # File containing expected average chemical shift for each atom/residue pair

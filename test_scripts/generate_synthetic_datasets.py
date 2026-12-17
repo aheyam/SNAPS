@@ -67,6 +67,7 @@ rng_seq = np.random.default_rng(seed=args.seed)
 rng_shift = np.random.default_rng(seed=args.seed+1)
 rng_wrong = np.random.default_rng(seed=args.seed+2)
 rng_missing = np.random.default_rng(seed=args.seed+3)
+rng_missing_preds = np.random.default_rng(seed=args.seed+4)
 
 synthetic_datasets = []
 
@@ -103,7 +104,7 @@ for x in range(args.N):
         
         df.loc[:, atom] = df.loc[:, atom].round(decimals=2)
 
-    if pars["randomise_predictions"]: # Replace "real" redictions with unrelated randomly generated predictions
+    if pars["randomise_predictions"]: # Replace "real" predictions with unrelated randomly generated predictions
         for atom in pars["atom_list"]:
                 df[atom+"_pred"] = np.nan
                 for res in df.Res_type.unique():
@@ -156,6 +157,11 @@ for x in range(args.N):
     row_mask = rng_missing.random(size=len(df.index))<pars["fraction_missing_SS"]
     obs_cols = pars["atom_list"] + pars["seq_atom_list"]
     df.loc[row_mask, obs_cols] = np.nan
+
+    # Remove predictions from random residues
+    row_mask = rng_missing_preds.random(size=len(df.index))<pars["fraction_missing_preds"]
+    pred_cols = [atom+"_pred" for atom in atom_list_all]
+    df.loc[row_mask, pred_cols] = np.nan
 
     synthetic_datasets += [df.copy()]
 
