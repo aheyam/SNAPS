@@ -49,9 +49,9 @@ else:
 
 #### Define tests to run
 # Need to say what config file to use,
-test_df = pd.DataFrame({"test_name":["basic","generic","triplet"],
-                        "config_file":["config_basic.yaml","config_generic_preds.yaml", "config_generic_triplet.yaml"],
-                        "assignment_file":["assign_df.tsv","assign_df.tsv","triplet_assign_df_iteration_5.tsv"]})
+test_df = pd.DataFrame({"test_name":["basic","generic","triplet","triplet_generic"],
+                        "config_file":["config_basic.yaml","config_generic_preds.yaml","config_triplet.yaml","config_generic_triplet.yaml"],
+                        "assignment_file":["assign_df.tsv","assign_df.tsv","triplet_assign_df_iteration_5.tsv","triplet_assign_df_iteration_5.tsv"]})
 test_df.index = test_df.test_name
 test_df.index.name = None
 
@@ -87,6 +87,7 @@ for dataset in active_datasets:
                     if args.strip_plot:
                         cmd += ["--strip_plot"]
                     print(dataset+" - "+test+": "+id)
+                    # breakpoint()
                     run(cmd)
 
         if args.analyse:
@@ -167,7 +168,7 @@ if args.analyse:
         panel_totals = s.groupby(panel).transform("sum")
         return (s / panel_totals) * 100
 
-    plt = ggplot(data=assignments_df)
+    plt = ggplot(data=assignments_df[~assignments_df.Dummy_SS]) # Exclude any dummy spin systems
     plt = plt + geom_bar(aes(x="Confidence", y=after_stat("pct_within_panel(count,PANEL)"), fill="Correct"))
     try:
             plt = plt + facet_grid(rows="Dataset", cols="Test")
