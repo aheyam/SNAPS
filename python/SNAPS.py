@@ -218,7 +218,7 @@ def runSNAPS(system_args):
                 tmp2[atom] = tmp[atom] - tmp[atom+"_pred"]
             measured_atom_sd = tmp2.std().sort_index().round(3).to_dict()
             # breakpoint()
-            print(measured_atom_sd)
+            # print(measured_atom_sd)
             a.pars["atom_sd"] = measured_atom_sd
             a.prob_matrix = a.calc_prob_matrix(normalise_by="SS")
 
