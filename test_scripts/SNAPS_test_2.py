@@ -49,9 +49,18 @@ else:
 
 #### Define tests to run
 # Need to say what config file to use,
-test_df = pd.DataFrame({"test_name":["basic","generic","triplet","triplet_generic"],
-                        "config_file":["config_basic.yaml","config_generic_preds.yaml","config_triplet.yaml","config_generic_triplet.yaml"],
-                        "assignment_file":["assign_df.tsv","assign_df.tsv","triplet_assign_df_iteration_5.tsv","triplet_assign_df_iteration_5.tsv"]})
+test_df = pd.DataFrame({"test_name":["basic",
+                                     "generic",
+                                     "generic_weighted",
+                                     "triplet",
+                                     "triplet_generic"],
+                        "config_file":["config_basic.yaml","config_generic_preds.yaml","config_generic_weighted.yaml","config_triplet.yaml","config_generic_triplet.yaml"],
+                        "assignment_file":["assign_df.tsv","assign_df.tsv","assign_df.tsv","triplet_assign_df_iteration_5.tsv","triplet_assign_df_iteration_5.tsv"],
+                        "comment":["SNAPS using only given predictions and Hungarian algorithm.",
+                                   "SNAPS/Hungarian, but any missing predictions are replaced with generic predictions.",
+                                   "SNAPS/Hungarian with missing preds replaced with generic, and probability matrix weighted 20% towards generic predictions.",
+                                   "SNAPS with 5 iterations of triplet probability method.",
+                                   "SNAPS with 5 iterations of triplet probability method, missing preds filled with generic."]})
 test_df.index = test_df.test_name
 test_df.index.name = None
 

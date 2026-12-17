@@ -209,12 +209,25 @@ def runSNAPS(system_args):
     a.prepare_obs_preds()
     a.prob_matrix = a.calc_prob_matrix(normalise_by="SS")
 
-    if a.pars["use_generic_predictions"]:
+    if a.pars["fill_missing_predictions_with_generic"]:
         a.create_generic_predictions()
-        a.generic_prob_matrix = a.calc_generic_prob_matrix()
+        a.generic_prob_matrix = a.calc_generic_prob_matrix(only_missing_preds=True)
         # breakpoint()
         a.prob_matrix *= a.generic_prob_matrix
         a.prob_matrix = a.prob_matrix.div(a.prob_matrix.sum(axis=1), axis="rows")
+
+    if float(a.pars["use_weighted_generic_predictions"])>0.0:
+        weight = float(a.pars["use_weighted_generic_predictions"])
+        if weight > 1.0:
+            logger.warning("Configuration parameter 'use_weighted_generic_predictions' must be a number between 0.0 and 1.0 - setting to 1.0")
+            weight = 1.0
+
+        a.create_generic_predictions()
+        a.generic_prob_matrix = a.calc_generic_prob_matrix(only_missing_preds=False)
+        a.original_prob_matrix = a.prob_matrix.copy()
+
+        
+        a.prob_matrix = weight * a.generic_prob_matrix + (1-weight) * a.original_prob_matrix
     
     # Test of probability normalisation
     # for i in range(20):
