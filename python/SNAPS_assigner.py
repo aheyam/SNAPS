@@ -1386,6 +1386,10 @@ class SNAPS_assigner:
         """
         score_matrix = score_matrix.copy()
 
+        # Shuffle rows and columns of score matrix
+        # (This shouldn't affect outcome, but avoids false success when rows and columns are already sorted correctly)
+        score_matrix = score_matrix.sample(frac=1)
+
         row_name = score_matrix.index.name
         col_name = score_matrix.columns.name
 
