@@ -209,6 +209,19 @@ def runSNAPS(system_args):
     a.prepare_obs_preds()
     a.prob_matrix = a.calc_prob_matrix(normalise_by="SS")
 
+    if a.pars["estimate_atom_sd"]:
+            a.log_prob_matrix = a.calc_log_prob_matrix()
+            tmp = a.assign_from_preds(set_assign_df=False)
+            tmp2 = tmp.loc[:,[]]
+            atom_set = set(tmp.columns).intersection(a.pars["atom_set"])
+            for atom in atom_set:
+                tmp2[atom] = tmp[atom] - tmp[atom+"_pred"]
+            measured_atom_sd = tmp2.std().sort_index().round(3).to_dict()
+            # breakpoint()
+            print(measured_atom_sd)
+            a.pars["atom_sd"] = measured_atom_sd
+            a.prob_matrix = a.calc_prob_matrix(normalise_by="SS")
+
     if a.pars["fill_missing_predictions_with_generic"]:
         a.create_generic_predictions()
         a.generic_prob_matrix = a.calc_generic_prob_matrix(only_missing_preds=True)
@@ -238,7 +251,7 @@ def runSNAPS(system_args):
     # a.calc_log_prob_matrix_old()
     a.calc_mismatch_matrix()
     
-
+    
 
     if a.pars["iterate_until_consistent"] == 1:
         a.assign_df = a.find_consistent_assignments(set_assign_df=True)
