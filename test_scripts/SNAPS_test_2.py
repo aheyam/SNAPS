@@ -157,12 +157,13 @@ if args.analyse:
     plt = ggplot(data=summary_df[summary_df.ID!="Sum"], mapping=aes(x="Test", y="Pc_correct", group="ID")) 
     plt = plt + geom_bar(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y="Pc_correct", fill="Test"), stat="identity")
     plt = plt + geom_point(alpha=0.75, position=position_dodge(width=0.75))
+    plt = plt + geom_label(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y=0, label="Pc_correct", fill="Test"), va="bottom", size=8, format_string="{:.1f}%")
     try:
         plt = plt + facet_grid(rows="Dataset")
     except TypeError:
         plt = plt + facet_grid("Dataset ~ .")
         print("Type error when using facet_grid(rows='Dataset')")
-    plt = plt + geom_text(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y=-10, label="Pc_correct"), va="bottom", size=8, format_string="{:.1f}%")
+    
     # plt = plt + scale_fill_brewer(type="qual", palette=6)
     plt = plt + theme_bw()
     plt.save(path/"output"/"test_2"/"summary_all.pdf", height=297, width=210, units="mm", verbose=False)
