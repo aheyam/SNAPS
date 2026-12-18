@@ -141,6 +141,12 @@ for x in range(args.N):
     # breakpoint()
     atom_list_all = ["H","N","C","CA","CB","HA","C_m1","CA_m1","CB_m1","N_m1","N_p1"]
     atom_list_3d = ["C","CA","CB","HA","C_m1","CA_m1","CB_m1","N_m1","N_p1"]
+
+    # Remove predictions from random residues
+    row_mask = rng_missing_preds.random(size=len(df.index))<pars["fraction_missing_preds"]
+    pred_cols = [atom+"_pred" for atom in atom_list_all]
+    df.loc[row_mask, pred_cols] = np.nan
+
     # Remove random 3D shifts
     for atom in atom_list_3d:
         row_mask = rng_missing.random(size=len(df.index))<pars["fraction_missing_single_shifts"]
@@ -153,15 +159,9 @@ for x in range(args.N):
     obs_cols = atom_list_3d
     df.loc[row_mask, obs_cols] = np.nan
 
-    # Remove observed shifts of random spin systems
+    # Remove random spin systems
     row_mask = rng_missing.random(size=len(df.index))<pars["fraction_missing_SS"]
-    obs_cols = pars["atom_list"] + pars["seq_atom_list"]
-    df.loc[row_mask, obs_cols] = np.nan
-
-    # Remove predictions from random residues
-    row_mask = rng_missing_preds.random(size=len(df.index))<pars["fraction_missing_preds"]
-    pred_cols = [atom+"_pred" for atom in atom_list_all]
-    df.loc[row_mask, pred_cols] = np.nan
+    df = df.loc[~row_mask, :]
 
     synthetic_datasets += [df.copy()]
 
