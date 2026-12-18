@@ -152,36 +152,23 @@ for dataset in active_datasets:
 
 #### Summarise all the results
 if args.analyse:
-    # Collect the summaries into a single dataframe
-    # summary_df = None
-    # for dataset in active_datasets:
-    #     for test in active_tests:
-    #         try:
-    #             tmp = pd.read_table(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv")
-    #             tmp["Dataset"] = dataset
-    #             tmp["Test"] = test
-
-    #             if summary_df is None:
-    #                 summary_df = tmp
-    #             else:
-    #                 summary_df = pd.concat([summary_df, tmp])
-    #         except FileNotFoundError:
-    #             print("File", (path/"output"/"test_2"/dataset/test/"assignment_summary.tsv").as_posix(), "not found.")
-    
     # Summarise everything together
     summary_df.Pc_correct = summary_df.Pc_correct.astype(float)
-    plt = ggplot(data=summary_df[summary_df.ID!="Sum"], mapping=aes(x="Test", y="Pc_correct", group="ID")) 
-    plt = plt + geom_bar(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y="Pc_correct", fill="Test"), stat="identity")
-    plt = plt + geom_point(alpha=0.75, position=position_dodge(width=0.75))
-    plt = plt + geom_label(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y=0, label="Pc_correct", fill="Test"), va="bottom", size=8, format_string="{:.1f}%")
+    summary_df.N_obs_shifts = summary_df.N_obs_shifts.astype(float)
+    
+    plt = ggplot() 
+    plt = plt + geom_bar(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y="Pc_correct"), stat="identity")
+    plt = plt + geom_point(data=summary_df[summary_df.ID!="Sum"], mapping=aes(x="Test", y="Pc_correct", group="ID", fill="N_obs_shifts"), alpha=0.75, position=position_dodge(width=0.75))
+    plt = plt + geom_label(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y=0, label="Pc_correct"), va="bottom", size=8, format_string="{:.1f}%")
+    # plt = plt + scale_fill_brewer(type="qual", palette=6)
+    plt = plt + scale_fill_continuous("gist_rainbow")
+    plt = plt + theme_bw()
     try:
         plt = plt + facet_grid(rows="Dataset")
     except TypeError:
         plt = plt + facet_grid("Dataset ~ .")
         print("Type error when using facet_grid(rows='Dataset')")
-    
-    # plt = plt + scale_fill_brewer(type="qual", palette=6)
-    plt = plt + theme_bw()
+
     plt.save(path/"output"/"test_2"/"summary_all.pdf", height=297, width=210, units="mm", verbose=False)
 
     # Make a plot showing the confidence of assignments

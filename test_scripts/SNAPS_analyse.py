@@ -180,14 +180,20 @@ def collect_assignment_results(data_dir, testset_df, ID_list, prefix="", assignm
             tmp["Rel_prob"] = 0
         tmp["Rank"] = tmp["Rank"].astype(str)
 
+        # Count how many observed and predicted chemical shifts are present
+        atom_list = list(set("H,N,C,CA,CB,C_m1,CA_m1,CB_m1,HA,N_m1,N_p1".split(",")).intersection(tmp.columns)) # Work out which atom columns are present in tmp
+        atom_pred_list = [atom+"_pred" for atom in atom_list]   # Ditto for preds
+        tmp["N_obs_shifts"] = (~tmp.loc[:,atom_list].isna()).sum(axis=1)
+        tmp["N_pred_shifts"] = (~tmp.loc[:,atom_pred_list].isna()).sum(axis=1)
+
         if "Max_mismatch_m1" in tmp.columns:
             tmp = tmp.loc[:,["ID","Res_N","Res_type","Res_name","Pred_N","Pred_name","SS_name","Log_prob",
                        "Rank","Rel_prob","Dummy_SS","Dummy_res",
                        "Max_mismatch_m1","Max_mismatch_p1",
-                       "Num_good_links_m1","Num_good_links_p1", "Confidence"]]
+                       "Num_good_links_m1","Num_good_links_p1", "Confidence","N_obs_shifts","N_pred_shifts"]]
         else:
             tmp = tmp.loc[:,["ID","Res_N","Res_type","Res_name","Pred_N","Pred_name","SS_name","Log_prob",
-                       "Rank","Rel_prob","Dummy_SS","Dummy_res"]]
+                       "Rank","Rel_prob","Dummy_SS","Dummy_res","N_obs_shifts","N_pred_shifts"]]
 
         # Convert Res_N column to integer
         tmp.loc[:,"Res_N"] = tmp.loc[:,"Res_N"].fillna(-999)
@@ -259,13 +265,16 @@ def summarise_results(assigns, output_file=None):
     status_list = ["Correctly assigned","Correctly unassigned","Dummy SS",
                    "Misassigned","Wrongly assigned","Wrongly unassigned"]
     confidence_list = ["High","Medium","Low","Unreliable","Undefined"]
+    
 
     summary = pd.DataFrame({"ID":ID_list2, "Rank":Rank_list},
-                           columns=["ID", "Rank", "N", "N_SS", "Pc_correct"]+status_list)
+                           columns=["ID", "Rank", "N", "N_SS", "Pc_correct","N_obs_shifts","N_pred_shifts"]+status_list)
 
     for i in summary.index:
         tmp = assigns.loc[(assigns["ID"] == summary.loc[i, "ID"]) &
                           (assigns["Rank"] == summary.loc[i, "Rank"]),:]
+        summary.loc[i,"N_obs_shifts"] = tmp.N_obs_shifts[~tmp.Dummy_SS].mean()      #Average number of oberved shifts over all non-dummy spin systems
+        summary.loc[i,"N_pred_shifts"] = tmp.N_pred_shifts[~tmp.Dummy_SS].mean()
         for status in status_list:
             summary.loc[i, status] = sum(tmp["Status"]==status)
         for c in confidence_list:
