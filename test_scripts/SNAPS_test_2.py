@@ -56,7 +56,8 @@ test_df = pd.DataFrame({"test_name":["basic",
                                      "est_pred_error",
                                      "triplet",
                                      "triplet_generic",
-                                     "triplet_generic_10"],
+                                     "triplet_generic_10",
+                                     "_perfect"],
                         "config_file":["config_basic.yaml",
                                        "config_delta_corr.yaml",
                                        "config_generic_preds.yaml",
@@ -64,7 +65,8 @@ test_df = pd.DataFrame({"test_name":["basic",
                                        "config_est_pred_error.yaml",
                                        "config_triplet.yaml",
                                        "config_generic_triplet.yaml",
-                                       "config_generic_triplet_10.yaml"],
+                                       "config_generic_triplet_10.yaml",
+                                       "config_assign_by_names.yaml"],
                         "assignment_file":["assign_df.tsv",
                                            "assign_df.tsv",
                                            "assign_df.tsv",
@@ -72,7 +74,8 @@ test_df = pd.DataFrame({"test_name":["basic",
                                            "assign_df.tsv",
                                            "triplet_assign_df_iteration_5.tsv",
                                            "triplet_assign_df_iteration_5.tsv",
-                                           "triplet_assign_df_iteration_10.tsv"],
+                                           "triplet_assign_df_iteration_10.tsv",
+                                           "assign_df.tsv"],
                         "comment":["SNAPS using only given predictions and Hungarian algorithm.",
                                    "SNAPS/Hungarian, but accounting for correlated prediction errors in probability calculation.",
                                    "SNAPS/Hungarian, but any missing predictions are replaced with generic predictions.",
@@ -80,7 +83,8 @@ test_df = pd.DataFrame({"test_name":["basic",
                                    "SNAPS/Hungarian, but that prediction errors are estimated from a trial assignment.",
                                    "SNAPS with 5 iterations of triplet probability method.",
                                    "SNAPS with 5 iterations of triplet probability method, missing preds filled with generic.",
-                                   "SNAPS with 10 iterations of triplet probability method, missing preds filled with generic."]})
+                                   "SNAPS with 10 iterations of triplet probability method, missing preds filled with generic.",
+                                   "SNAPS/Hungarian, but Res_name encouraged to match SS_name - useful if spin systems already assigned."]})
 test_df.index = test_df.test_name
 test_df.index.name = None
 
@@ -155,6 +159,7 @@ if args.analyse:
     # Summarise everything together
     summary_df.Pc_correct = summary_df.Pc_correct.astype(float)
     summary_df.N_obs_shifts = summary_df.N_obs_shifts.astype(float)
+    summary_df.N_pred_shifts = summary_df.N_pred_shifts.astype(float)
     
     plt = ggplot() 
     plt = plt + geom_bar(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y="Pc_correct"), stat="identity")

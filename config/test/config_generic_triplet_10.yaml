@@ -34,8 +34,10 @@ fill_missing_predictions_with_generic:        True           # If True, missing 
 use_weighted_generic_predictions:           0.0              # Weight probabilities towards generic predictions (ie probability = weight*generic_probability + (1-weight)*standard_probability) 
 generic_shift_file:             residue_shift_mean.csv      # File containing expected average chemical shift for each atom/residue pair
 generic_shift_stdev_file:       residue_shift_stdev.csv     # File containing expected standard deviation in chemical shift for each atom/residue pair
-estimate_atom_sd:               False            # If True, estimate the prediction errors are estimatted from a trial assignment
 triplet_prob_iterations:        10
+test_pars:  # Optional parameters used in specific tests
+    assign_by_names:    False   # If True, penalise any assignments where Res_name != SS_name
+    estimate_atom_sd:   False   # If True, estimate the prediction errors are estimated from a trial assignment
 #May want to add more parameters to control generation of alternative assignments
 alt_assignments: 0       # Number of alternative assignments to generate
 use_SS_class_info:  False   # Whether to use information on amino acid type, if available

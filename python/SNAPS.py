@@ -209,7 +209,7 @@ def runSNAPS(system_args):
     a.prepare_obs_preds()
     a.prob_matrix = a.calc_prob_matrix(normalise_by="SS")
 
-    if a.pars["estimate_atom_sd"]:
+    if "estimate_atom_sd" in a.pars["test_pars"].keys() and a.pars["test_pars"]["estimate_atom_sd"]:
             a.log_prob_matrix = a.calc_log_prob_matrix()
             tmp = a.assign_from_preds(set_assign_df=False)
             tmp2 = tmp.loc[:,[]]
@@ -241,7 +241,18 @@ def runSNAPS(system_args):
 
         
         a.prob_matrix = weight * a.generic_prob_matrix + (1-weight) * a.original_prob_matrix
-    
+
+    if "assign_by_names" in a.pars["test_pars"].keys() and a.pars["test_pars"]["assign_by_names"]:
+        import pandas as pd
+        SS_name_matrix = pd.DataFrame(a.prob_matrix.index.repeat(len(a.prob_matrix.index)).values.
+                                    reshape([len(a.prob_matrix.index), -1]),
+                                    index=a.prob_matrix.index, columns=a.prob_matrix.columns)
+        Res_name_matrix = pd.DataFrame(a.prob_matrix.columns.repeat(len(a.prob_matrix.columns)).values.
+                                            reshape([len(a.prob_matrix.columns), -1]).transpose(),
+                                            index=a.prob_matrix.index, columns=a.prob_matrix.columns)
+        a.prob_matrix[SS_name_matrix!=Res_name_matrix] *= 1e-20
+
+
     # Test of probability normalisation
     # for i in range(20):
     #     a.prob_matrix = a.prob_matrix.div(a.prob_matrix.sum(axis=0), axis="columns")
