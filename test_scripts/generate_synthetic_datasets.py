@@ -68,6 +68,7 @@ rng_shift = np.random.default_rng(seed=args.seed+1)
 rng_wrong = np.random.default_rng(seed=args.seed+2)
 rng_missing = np.random.default_rng(seed=args.seed+3)
 rng_missing_preds = np.random.default_rng(seed=args.seed+4)
+rng_spurious = np.random.default_rng(seed=args.seed+5)
 
 synthetic_datasets = []
 
@@ -83,7 +84,7 @@ for x in range(args.N):
     # Generate the sequence
     sequence_list = [rng_seq.choice(aa_list, p=aa_prob) for i in range(args.seq_length)]
 
-    df = pd.DataFrame({"Res_N":range(1,args.seq_length+1), "Res_type":sequence_list})
+    df = pd.DataFrame({"Res_N":range(1,args.seq_length+1), "Res_type":sequence_list, "Spurious":False})
     df["Res_name"] = df.Res_N.astype(str) + df.Res_type
     df.Res_name = df.Res_name.str.rjust(5)
     df.index = df.Res_name
@@ -106,11 +107,11 @@ for x in range(args.N):
 
     if pars["randomise_predictions"]: # Replace "real" predictions with unrelated randomly generated predictions
         for atom in pars["atom_list"]:
-                df[atom+"_pred"] = np.nan
-                for res in df.Res_type.unique():
-                    mask = df.Res_type == res
-                    df.loc[mask, atom+"_pred"] = rng_wrong.normal(loc=obs_mean.loc[res, atom], scale=pred_stdev.loc[res, atom], size=mask.sum())
-                df.loc[:, atom+"_pred"] = df.loc[:, atom+"_pred"].round(decimals=2)
+            df[atom+"_pred"] = np.nan
+            for res in df.Res_type.unique():
+                mask = df.Res_type == res
+                df.loc[mask, atom+"_pred"] = rng_wrong.normal(loc=obs_mean.loc[res, atom], scale=pred_stdev.loc[res, atom], size=mask.sum())
+            df.loc[:, atom+"_pred"] = df.loc[:, atom+"_pred"].round(decimals=2)
 
     # Get rid of proline H and glycine CB
     if "H" in pars["atom_list"]:
@@ -137,6 +138,36 @@ for x in range(args.N):
     df = pd.merge(df, df_p1[["N", "N_pred"]], how="left",
                     left_index=True, right_index=True, suffixes=["", "_p1"])
     df = df.rename(columns={"N_pred_p1":"N_p1_pred"})
+
+    # Add spurious spin systems
+    if "fraction_spurious" in pars.keys():
+        N_spurious = int(args.seq_length * pars["fraction_spurious"])
+        sequence_list = [rng_spurious.choice(aa_list, p=aa_prob) for i in range(N_spurious)]
+
+        df2 = pd.DataFrame({"Res_N":range(1,N_spurious+1), "Res_type":sequence_list, "Spurious":True})
+        df2["Res_name"] = "X" + df2.Res_N.astype(str) + df2.Res_type
+        df2.Res_name = df2.Res_name.str.rjust(5)
+        df2.index = df2.Res_name
+        df2.index.name = None
+
+        # Generate shifts for the spurious atoms
+        for a in pars["spurious_atoms"]:
+            atom = a.replace("_m1", "").replace("_p1", "")
+            for res in df2.Res_type.unique():
+                mask = (df2.Res_type == res)
+                df2.loc[mask, atom] = rng_spurious.normal(loc=obs_mean.loc[res, atom], scale=obs_stdev.loc[res, atom], size=mask.sum())          
+            df2.loc[:, atom] = df2.loc[:, atom].round(decimals=2)
+            df2[a+"_pred"] = np.nan
+
+        if "H" in pars["spurious_atoms"]:
+            df2.loc[df2.Res_type=="P", "H"] = np.nan
+            df2.loc[df2.Res_type=="P", "H_pred"] = np.nan
+        if "CB" in pars["spurious_atoms"]:
+            df2.loc[df2.Res_type=="G", "CB"] = np.nan
+            df2.loc[df2.Res_type=="G", "CB_pred"] = np.nan
+
+        df = pd.concat([df, df2])
+
 
     # breakpoint()
     atom_list_all = ["H","N","C","CA","CB","HA","C_m1","CA_m1","CB_m1","N_m1","N_p1"]
@@ -174,7 +205,7 @@ for i in range(args.N):
     target_dir.mkdir(parents=True, exist_ok=True)
 
     # Print sequence
-    sequence = "".join(list(synthetic_datasets[i].Res_type))
+    sequence = "".join(list(synthetic_datasets[i].loc[~synthetic_datasets[i].Spurious,"Res_type"]))
     with open(target_dir/"sequence.txt", 'w') as fp:
         print(sequence, file=fp)
     
@@ -186,7 +217,7 @@ for i in range(args.N):
 
     # Print predictions
     columns = ["Res_N", "Res_type"] + [atom+"_pred" for atom in (pars["atom_list"]+pars["seq_atom_list"])]
-    preds_df = synthetic_datasets[i].loc[:, columns]
+    preds_df = synthetic_datasets[i].loc[~synthetic_datasets[i].Spurious, columns]
     preds_df.to_csv(target_dir/"predicted_shifts.csv", float_format="%.2f", index=False)
 
     # Print predictions in shiftx2 format
