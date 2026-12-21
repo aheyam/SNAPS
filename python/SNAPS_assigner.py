@@ -1624,9 +1624,9 @@ class SNAPS_assigner:
                                            ["SW","SN","SX","WN","WX","NX"])
 
         tmp["Confidence"] = tmp["Conf2"]
-        tmp["Confidence"] = tmp["Confidence"].replace(["SS","SW","SN","WW"],"High")
-        tmp["Confidence"] = tmp["Confidence"].replace(["SX","WN"],"Medium")
-        tmp["Confidence"] = tmp["Confidence"].replace("WX","Low")
+        tmp["Confidence"] = tmp["Confidence"].replace(["SS","SW"],"High")
+        tmp["Confidence"] = tmp["Confidence"].replace(["SX","SN","WW"],"Medium")
+        tmp["Confidence"] = tmp["Confidence"].replace(["WN","WX"],"Low")
         tmp["Confidence"] = tmp["Confidence"].replace(["NX","XX"],"Unreliable")
         tmp["Confidence"] = tmp["Confidence"].replace("NN","Undefined")
 

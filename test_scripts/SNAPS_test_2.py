@@ -166,6 +166,7 @@ if args.analyse:
     plt = plt + geom_label(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y=0, label="Pc_correct"), va="bottom", size=8, format_string="{:.1f}%")
     # plt = plt + scale_fill_brewer(type="qual", palette=6)
     plt = plt + scale_fill_continuous("gist_rainbow")
+    plt = plt + scale_y_continuous(breaks=[0,20,40,60,80,100])
     plt = plt + theme_bw()
     try:
         plt = plt + facet_grid(rows="Dataset")
@@ -182,14 +183,23 @@ if args.analyse:
                                                      ordered=True)
     assignments_df.Confidence = assignments_df.Confidence.astype(conf_type)
 
-    # Helper function to calculate percentages for each facet of a plot (written by Google Gemini)
+    # Helper functions to calculate percentages for each facet of a plot (written by Google Gemini)
     def pct_within_panel(count, panel):
         s = pd.Series(count)
         panel_totals = s.groupby(panel).transform("sum")
         return (s / panel_totals) * 100
 
+    acc_df = assignments_df.groupby(["Dataset", "Test", "Confidence"], dropna=False)["Correct"].mean().mul(100).reset_index(name="acc_pct")
+    # acc_df = assignments_df.groupby(["Confidence"], dropna=False)["Correct"].mean().mul(100).reset_index(name="acc_pct")
+
+    acc_df["label"] = acc_df["acc_pct"].map(lambda v: f"{v:.0f}%")
+    acc_df["y_pos"] = -4  # sit just below y = 0; adjust to match your y-scale
+
     plt = ggplot(data=assignments_df[~assignments_df.Dummy_SS]) # Exclude any dummy spin systems
     plt = plt + geom_bar(aes(x="Confidence", y=after_stat("pct_within_panel(count,PANEL)"), fill="Correct"))
+    # plt = plt + geom_text(data=acc_df, mapping=aes(x="Confidence", y=0, label="label"), va="top", angle=90, size=6)
+    plt = plt + geom_line(data=acc_df, mapping=aes(x="Confidence", y="acc_pct", group=1))
+    plt = plt + geom_point(data=acc_df, mapping=aes(x="Confidence", y="acc_pct"))
     try:
             plt = plt + facet_grid(rows="Dataset", cols="Test")
     except TypeError:
@@ -198,4 +208,7 @@ if args.analyse:
     plt = plt + scale_fill_brewer(type="qual", palette=6)
     plt = plt + theme_bw()
     plt = plt + theme(axis_text_x = element_text(angle=90))
+    plt = plt + scale_y_continuous(breaks=[0,20,40,60,80,100])
+    plt = plt + ggtitle("Percentage of assignments (bars), and accuracy (points/lines) at each confidence level")
+    plt = plt + ylab(r"% of assignments (bars), % correct (lines/points)")
     plt.save(path/"output"/"test_2"/"summary_confidence.pdf", height=297, width=210, units="mm", verbose=False)
