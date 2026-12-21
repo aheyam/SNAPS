@@ -6,7 +6,9 @@ python test_scripts/generate_synthetic_datasets.py data/synthetic_data/5_200_wro
 python test_scripts/generate_synthetic_datasets.py data/synthetic_data/9_200_10pc_spurious_HN data/synthetic_data/9_200_10pc_spurious_HN.yaml -N 20 --seq_length 200 --seed 1
 python test_scripts/generate_synthetic_datasets.py data/synthetic_data/21_500_perfect data/synthetic_data/21_500_perfect.yaml -N 20 --seq_length 500 --seed 1
 python test_scripts/generate_synthetic_datasets.py data/synthetic_data/23_500_10pc_missing data/synthetic_data/23_500_10pc_missing.yaml -N 20 --seq_length 500 --seed 1
+python test_scripts/generate_synthetic_datasets.py data/synthetic_data/24_500_20pc_missing data/synthetic_data/24_500_20pc_missing.yaml -N 20 --seq_length 500 --seed 1
 python test_scripts/generate_synthetic_datasets.py data/synthetic_data/25_500_wrong_predictions data/synthetic_data/25_500_wrong_predictions.yaml -N 20 --seq_length 500 --seed 1
 python test_scripts/generate_synthetic_datasets.py data/synthetic_data/26_500_10pc_missing_preds data/synthetic_data/26_500_10pc_missing_preds.yaml -N 20 --seq_length 500 --seed 1
 python test_scripts/generate_synthetic_datasets.py data/synthetic_data/27_500_50pc_missing_preds data/synthetic_data/27_500_50pc_missing_preds.yaml -N 20 --seq_length 500 --seed 1
 python test_scripts/generate_synthetic_datasets.py data/synthetic_data/28_500_10pc_missing_obs_preds data/synthetic_data/28_500_10pc_missing_obs_preds.yaml -N 20 --seq_length 500 --seed 1
+python test_scripts/generate_synthetic_datasets.py data/synthetic_data/29_500_10pc_spurious_HN data/synthetic_data/29_500_10pc_spurious_HN.yaml -N 20 --seq_length 500 --seed 1
