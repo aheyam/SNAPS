@@ -149,8 +149,8 @@ for dataset in active_datasets:
                                                                 assignment_file=test_df.assignment_file[test])
             except FileNotFoundError:
                 print("File", (path/"output"/"test_2"/dataset/parent_test/test_df.assignment_file[test]).as_posix(), "not found.")
-            # except:
-            #     print("Other error:", dataset, test) 
+            except:
+                print("Other error:", dataset, test) 
             else:
                 (path/"output"/"test_2"/dataset/test).mkdir(parents=True, exist_ok=True)    # Create output directory, in case it doesn't already exist
                 assignment_results.to_csv(path/"output"/"test_2"/dataset/test/"assignment_results.tsv", sep="\t", float_format="%.3f")
