@@ -859,7 +859,7 @@ class SNAPS_assigner:
 
     def calc_prob_matrix(self, preds=None, atom_sd=None, atom_res_sd=None, 
                          glycine_CB_penalty=10e-10, delta_correlation=None, 
-                         normalise_by=None):
+                         normalise_by=None, penalty_for_missing_obs=2, probability_of_missing_preds=1.0):
         """Calculate a matrix of probabilities based on match between observed
         and predicted chemical shifts.
 
@@ -880,6 +880,10 @@ class SNAPS_assigner:
             observation corresponds to a glycine if it has a CB chemical shift
             normalise_by: If "SS" or "Res", the sum of probabilities is normalised 
             to 1 along that axis. If None, no normalisation is done.
+        penalty_for_missing_obs: If an observed shift is missing, it is treated as 
+            having a prediction error of penalty_for_missing_obs * the expected prediction 
+            error.
+        probability_for_missing_preds: The probability if a predicted shift is missing.
         """
 
         obs = self.obs.copy()
@@ -930,7 +934,8 @@ class SNAPS_assigner:
             delta_atom = preds_atom - obs_atom
 
             # Make sure delta_atom is entirely numeric, with any NAs replaced with 0
-            delta_atom = delta_atom.fillna(0.0).astype(float)
+            # This effectively sets the penalty for missing observations
+            delta_atom = delta_atom.fillna(penalty_for_missing_obs*atom_sd[atom]).astype(float)
 
             if delta_correlation:
                 # Store delta matrix for this atom type for later analysis
@@ -954,6 +959,9 @@ class SNAPS_assigner:
                         tmp = norm.pdf(delta_atom.loc[:,mask], scale=atom_res_sd.loc[res, atom2])
                         prob_atom.loc[:,mask] = pd.DataFrame(tmp, 
                                         index=obs.index, columns=preds.index[mask])
+
+                # Where predictions are missing, set the probability to 1
+                prob_atom.loc[:, preds[atom].isna()] = probability_of_missing_preds
 
                 prob_matrix = prob_matrix * prob_atom
 

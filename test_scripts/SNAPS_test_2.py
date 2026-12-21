@@ -128,6 +128,11 @@ for dataset in active_datasets:
                                                                 dataset_df, ID_list=id_list, 
                                                                 assignment_file=test_df.assignment_file[test], 
                                                                 output_file="assignment_results.tsv")
+            except FileNotFoundError:
+                print("File", (path/"output"/"test_2"/dataset/test/test_df.assignment_file[test]).as_posix(), "not found.")
+            except:
+                print("Other error:", dataset, test) 
+            else:
                 assignment_summary = summarise_results(assignment_results)
                 assignment_summary.to_csv(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv", sep="\t", float_format="%.3f")
 
@@ -149,9 +154,7 @@ for dataset in active_datasets:
                 else:
                     summary_df = pd.concat([summary_df, assignment_summary])
 
-            except FileNotFoundError:
-                print("File", (path/"output"/"test_2"/dataset/test/test_df.assignment_file[test]).as_posix(), "not found.")
-
+            
 
 #### Summarise all the results
 if args.analyse:
@@ -168,6 +171,7 @@ if args.analyse:
     plt = plt + scale_fill_continuous("gist_rainbow")
     plt = plt + scale_y_continuous(breaks=[0,20,40,60,80,100])
     plt = plt + theme_bw()
+    plt = plt + theme(axis_text_x = element_text(angle=30))
     try:
         plt = plt + facet_grid(rows="Dataset")
     except TypeError:
