@@ -120,7 +120,6 @@ for dataset in active_datasets:
                     if args.strip_plot:
                         cmd += ["--strip_plot"]
                     print(dataset+" - "+test+": "+id)
-                    # breakpoint()
                     run(cmd)
 
         if args.analyse:

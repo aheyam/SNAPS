@@ -164,9 +164,8 @@ def runSNAPS(system_args):
 
     # Import config file
     a.read_config_file(args.config_file)
-    if args.atom_set is not None:
+    if args.atom_set is not None:       # Override atom set from config file if given as a command line parameter
         a.pars["atom_set"] = set(args.atom_set.split(","))
-
 
     # Import observed and predicted shifts
     importer = SNAPS_importer()
@@ -261,8 +260,6 @@ def runSNAPS(system_args):
     a.log_prob_matrix = a.calc_log_prob_matrix()
     # a.calc_log_prob_matrix_old()
     a.calc_mismatch_matrix()
-    
-    
 
     if a.pars["iterate_until_consistent"] == 1:
         a.assign_df = a.find_consistent_assignments(set_assign_df=True)

@@ -706,14 +706,9 @@ class SNAPS_assigner:
             mask = aligned_preds.HA.isna()
             aligned_preds.loc[mask, "HA"] = 0.5 * (aligned_preds.loc[mask, "HA2"] + aligned_preds.loc[mask, "HA3"])
 
-        # Remove atoms that are not used?
-        cols_to_keep = ["Seq_N", "Res_N", "Res_type", "Res_name", "Res_name_m1", 
-                        "Res_name_p1", "Pred_N", "Pred_type", "Pred_name"] 
-        atom_list = list(self.pars["atom_set"].intersection(aligned_preds.columns))
-        aligned_preds = aligned_preds.loc[:, cols_to_keep + atom_list]
-
         # Remove predictions where residue type is inconsistent
         inconsistent_res_type = (aligned_preds.Res_type != aligned_preds.Pred_type)
+        atom_list = list(self.pars["atom_set"].intersection(aligned_preds.columns))
         aligned_preds.loc[inconsistent_res_type, atom_list] = np.nan
 
         # breakpoint()
@@ -733,6 +728,12 @@ class SNAPS_assigner:
             preds_p1.index = preds_p1.Res_name_m1   # Note _m1, because we need to transfer the chemical shift to the i-1 residue!
             aligned_preds = pd.merge(aligned_preds, preds_p1[["N"]], how="left",
                             left_index=True, right_index=True, suffixes=["", "_p1"])
+
+        # Remove atoms that are not used?
+        cols_to_keep = ["Seq_N", "Res_N", "Res_type", "Res_name", "Res_name_m1", 
+                        "Res_name_p1", "Pred_N", "Pred_type", "Pred_name"] 
+        atom_list = list(self.pars["atom_set"].intersection(aligned_preds.columns))
+        aligned_preds = aligned_preds.loc[:, cols_to_keep + atom_list]
 
         # Output info to log
         self.logger.info("Aligned %d predicted residues to sequence" % ((~aligned_preds.Pred_name.isna()).sum()))
