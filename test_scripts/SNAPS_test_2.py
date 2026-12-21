@@ -55,16 +55,28 @@ test_df = pd.DataFrame({"test_name":["basic",
                                      "generic_weighted",
                                      "est_pred_error",
                                      "triplet",
-                                     "triplet_generic",
+                                     "triplet_generic_01",
+                                     "triplet_generic_05",
                                      "triplet_generic_10",
                                      "_perfect"],
-                        "config_file":["config_basic.yaml",
+                        "subtest_of":["triplet",    # eg. basic assignment is carried out as part of triplet, so the assignment doesn't need to be run twice.
+                                      "delta_corr",
+                                      "triplet_generic_10",
+                                      "generic_weighted",
+                                      "est_pred_error",
+                                      "triplet",
+                                      "triplet_generic_10",
+                                      "triplet_generic_10",
+                                      "triplet_generic_10",
+                                      "_perfect"],
+                        "config_file":[None,
                                        "config_delta_corr.yaml",
                                        "config_generic_preds.yaml",
                                        "config_generic_weighted.yaml",
                                        "config_est_pred_error.yaml",
                                        "config_triplet.yaml",
-                                       "config_generic_triplet.yaml",
+                                       None,
+                                       None,
                                        "config_generic_triplet_10.yaml",
                                        "config_assign_by_names.yaml"],
                         "assignment_file":["assign_df.tsv",
@@ -73,6 +85,7 @@ test_df = pd.DataFrame({"test_name":["basic",
                                            "assign_df.tsv",
                                            "assign_df.tsv",
                                            "triplet_assign_df_iteration_5.tsv",
+                                           "triplet_assign_df_iteration_1.tsv",
                                            "triplet_assign_df_iteration_5.tsv",
                                            "triplet_assign_df_iteration_10.tsv",
                                            "assign_df.tsv"],
@@ -82,6 +95,7 @@ test_df = pd.DataFrame({"test_name":["basic",
                                    "SNAPS/Hungarian with missing preds replaced with generic, and probability matrix weighted 20% towards generic predictions.",
                                    "SNAPS/Hungarian, but that prediction errors are estimated from a trial assignment.",
                                    "SNAPS with 5 iterations of triplet probability method.",
+                                   "SNAPS with 1 iteration of triplet probability method, missing preds filled with generic.",
                                    "SNAPS with 5 iterations of triplet probability method, missing preds filled with generic.",
                                    "SNAPS with 10 iterations of triplet probability method, missing preds filled with generic.",
                                    "SNAPS/Hungarian, but Res_name encouraged to match SS_name - useful if spin systems already assigned."]})
@@ -103,36 +117,43 @@ summary_df = None
 for dataset in active_datasets:
     for test in active_tests:
         id_list = list(dataset_df.loc[(dataset_df.dataset==dataset) & dataset_df.include, "ID"])
+        parent_test = test_df.subtest_of[test]
         if args.N is not None:
             id_list = id_list[0:int(args.N)]
         if args.assign:
-            for id in id_list:
-                if args.assign:
-                    cmd = [args.python_cmd, (path/"python/SNAPS.py").as_posix(),
-                        path/dataset_df.obs_file[id], 
-                        path/dataset_df.preds_file[id], 
-                        path/"output/test_2"/dataset/test/dataset_df.out_name[id],
-                        "--seq_file", path/dataset_df.seq_file[id], 
-                        "-c", path/"config/test"/test_df.config_file[test],
-                        "--shift_type", dataset_df.obs_format[id], 
-                        "--pred_type", dataset_df.preds_format[id],
-                        "--atom_set", dataset_df.atom_set[id]]
-                    if args.strip_plot:
-                        cmd += ["--strip_plot"]
-                    print(dataset+" - "+test+": "+id)
-                    run(cmd)
+            if (test != parent_test) and (parent_test in active_tests):
+                print(test, "not assigned, as it is a subtest of", parent_test)
+                pass    # Don't run if the test is a subset of a different test, and the parent test is going to be run
+            else:
+                for id in id_list:
+                    if args.assign:
+                        
+                        cmd = [args.python_cmd, (path/"python/SNAPS.py").as_posix(),
+                            path/dataset_df.obs_file[id], 
+                            path/dataset_df.preds_file[id], 
+                            path/"output/test_2"/dataset/parent_test/dataset_df.out_name[id],
+                            "--seq_file", path/dataset_df.seq_file[id], 
+                            "-c", path/"config/test"/test_df.config_file[parent_test],
+                            "--shift_type", dataset_df.obs_format[id], 
+                            "--pred_type", dataset_df.preds_format[id],
+                            "--atom_set", dataset_df.atom_set[id]]
+                        if args.strip_plot:
+                            cmd += ["--strip_plot"]
+                        print(dataset+" - "+parent_test+": "+id)
+                        run(cmd)
 
         if args.analyse:
             try:
-                assignment_results = collect_assignment_results(path/"output"/"test_2"/dataset/test, 
+                assignment_results = collect_assignment_results(path/"output"/"test_2"/dataset/parent_test, 
                                                                 dataset_df, ID_list=id_list, 
-                                                                assignment_file=test_df.assignment_file[test], 
-                                                                output_file="assignment_results.tsv")
+                                                                assignment_file=test_df.assignment_file[test])
             except FileNotFoundError:
-                print("File", (path/"output"/"test_2"/dataset/test/test_df.assignment_file[test]).as_posix(), "not found.")
-            except:
-                print("Other error:", dataset, test) 
+                print("File", (path/"output"/"test_2"/dataset/parent_test/test_df.assignment_file[test]).as_posix(), "not found.")
+            # except:
+            #     print("Other error:", dataset, test) 
             else:
+                (path/"output"/"test_2"/dataset/test).mkdir(parents=True, exist_ok=True)    # Create output directory, in case it doesn't already exist
+                assignment_results.to_csv(path/"output"/"test_2"/dataset/test/"assignment_results.tsv", sep="\t", float_format="%.3f")
                 assignment_summary = summarise_results(assignment_results)
                 assignment_summary.to_csv(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv", sep="\t", float_format="%.3f")
 
