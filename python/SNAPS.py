@@ -235,37 +235,79 @@ def runSNAPS(system_args):
 
     a.log_prob_matrix = a.calc_log_prob_matrix()
     a.calc_mismatch_matrix()
-    # Check whether making the mismatch matrix worked
-    if not hasattr(a, "allowed_links_matrix"):
-        a.pars["triplet_prob_iterations"] = 0   # If creating mismatch matrix failed, you can't do triplet probabilities
-    
-    if a.pars["iterate_until_consistent"] == 1:
-        a.assign_df = a.find_consistent_assignments(set_assign_df=True)
-    else:
-        a.assign_from_preds(set_assign_df=True)
-        a.add_consistency_info(threshold=a.pars["seq_link_threshold"])
-        if (a.pars["alt_assignments"] > 0):
-            a.find_alt_assignments(N=a.pars["alt_assignments"])
 
-        if a.pars["triplet_prob_iterations"] > 0:
-            triplet_prob_list = [a.prob_matrix]
-            triplet_log_prob_list = [a.log_prob_matrix]
-            triplet_assign_df_list = [a.assign_df]
-            for i in range(a.pars["triplet_prob_iterations"]):
-                triplet_prob_matrix = a.calc_triplet_prob_matrix(prob_matrix=triplet_prob_list[i], normalise_by="SS")
-                # Test of probability normalisation
-                for i in range(20):
-                    triplet_prob_matrix = triplet_prob_matrix.div(triplet_prob_matrix.sum(axis=0), axis="columns")
-                    triplet_prob_matrix = triplet_prob_matrix.div(triplet_prob_matrix.sum(axis=1), axis="rows")
-                
-                triplet_log_prob_matrix = a.calc_log_prob_matrix(triplet_prob_matrix)
-                triplet_assign_df = a.assign_from_preds(log_prob_matrix=triplet_log_prob_matrix, set_assign_df=False)
-                triplet_assign_df = a.add_consistency_info(input_assign_df=triplet_assign_df, threshold=a.pars["seq_link_threshold"])
-                
-                triplet_prob_list += [triplet_prob_matrix]
-                triplet_log_prob_list += [triplet_log_prob_matrix]
-                triplet_assign_df_list += [triplet_assign_df]
+    # Do a basic assignment first and output results
+    a.assign_from_preds(set_assign_df=True)
+    a.add_consistency_info(threshold=a.pars["seq_link_threshold"])
+    a.assign_df.to_csv(output_dir/"assign_df.tsv", sep="\t", float_format="%.3f",
+                        index=False)
+    logger.info("Finished writing results to assign_df.tsv")
+    plots = []
+    if args.hsqc_plot:
+        hsqc_plot = a.plot_hsqc(output_dir/"hsqc_plot.htm", "html")
+        logger.info("Finished writing HSQC plot to hsqc_plot.htm")
+        plots += [hsqc_plot]
+
+    if args.strip_plot:
+        strip_plot = a.plot_strips(output_dir/"strip_plot.htm", "html")
+        logger.info("Finished writing strip plot to strip_plot.htm")
+        plots += [strip_plot]
+
+    if args.probability_plot:
+        matching = a.assign_df.loc[:,["Res_name","SS_name"]]
+        prob_plot = a.plot_prob_matrix(a.log_prob_matrix, matching, -10, 0,
+                                    output_dir/"probability_plot.htm", "html",
+                                    plot_width=750)
+        plots += [prob_plot]
+    
+    # Do any additional assignment strategies
+    if (a.pars["alt_assignments"] > 0):
+        a.find_alt_assignments(N=a.pars["alt_assignments"])
+        a.alt_assign_df.to_csv(output_dir/"alt_assign_df.tsv", sep="\t", float_format="%.3f",
+                                index=False)
+        logger.info("Finished writing alternative assignment results to alt_assign_df.tsv")
+        
+    # Check whether making the allowed links matrix worked
+    if not hasattr(a, "allowed_links_matrix"):
+        a.pars["triplet_prob_iterations"] = 0   # If creating mismatch matrix failed, you can't do triplet probabilities                 
+    if a.pars["triplet_prob_iterations"] > 0:
+        triplet_prob_list = [a.prob_matrix]
+        triplet_log_prob_list = [a.log_prob_matrix]
+        triplet_assign_df_list = [a.assign_df]
+        for i in range(a.pars["triplet_prob_iterations"]):
+            triplet_prob_matrix = a.calc_triplet_prob_matrix(prob_matrix=triplet_prob_list[i], normalise_by="SS")
+            # Test of probability normalisation
+            for i in range(20):
+                triplet_prob_matrix = triplet_prob_matrix.div(triplet_prob_matrix.sum(axis=0), axis="columns")
+                triplet_prob_matrix = triplet_prob_matrix.div(triplet_prob_matrix.sum(axis=1), axis="rows")
             
+            triplet_log_prob_matrix = a.calc_log_prob_matrix(triplet_prob_matrix)
+            triplet_assign_df = a.assign_from_preds(log_prob_matrix=triplet_log_prob_matrix, set_assign_df=False)
+            triplet_assign_df = a.add_consistency_info(input_assign_df=triplet_assign_df, threshold=a.pars["seq_link_threshold"])
+            
+            triplet_prob_list += [triplet_prob_matrix]
+            triplet_log_prob_list += [triplet_log_prob_matrix]
+            triplet_assign_df_list += [triplet_assign_df]
+        
+        # Output and plots
+        for i in range(a.pars["triplet_prob_iterations"]):
+            triplet_assign_df_list[i+1].to_csv(output_dir/("triplet_assign_df_iteration_%d.tsv" % (i+1)), sep="\t", float_format="%.3f",
+                            index=False)
+            if args.strip_plot:
+                a.plot_strips(output_dir/("triplet_strip_plot_iteration_%d.htm" % (i+1)), "html", assign_df=triplet_assign_df_list[i+1])
+            if args.probability_plot:
+                matching = a.assign_df.loc[:,["Res_name","SS_name"]]
+                a.plot_prob_matrix(triplet_log_prob_list[i+1], matching, -10, 0,
+                                            output_dir/("triplet_probability_plot_iteration_%d.htm" % (i+1)), "html",
+                                            plot_width=750)
+                
+    if a.pars["iterate_until_consistent"] == 1:
+        a.assign_df = a.find_consistent_assignments(set_assign_df=True) 
+        a.assign_df.to_csv(output_dir/"consistent_assign_df.tsv", sep="\t", float_format="%.3f",
+                            index=False)
+        logger.info("Finished writing results to consistent_assign_df.tsv")
+        a.plot_strips(output_dir/"strip_plot_consistent.htm", "html")
+
     if a.pars["iterate_until_consistent"] == 2:
         high_conf_assn = a.assign_df.loc[a.assign_df.Confidence=="High", ["Res_name", "SS_name"]]
         a.assign_df = a.assign_df.sort_values("Res_N")
@@ -284,8 +326,6 @@ def runSNAPS(system_args):
                            index=False)
         node_df.to_csv(output_dir/"node_df.tsv", sep="\t", float_format="%.3f", index=False)
         b.plot_strips(output_dir/"strip_plot_consistent.htm", "html")
-        
-        # breakpoint()
 
         plt1 = ggplot(node_df[node_df.Ranked]) + geom_point(aes(x="Iteration",y="ID2", color="N_high+N_med"))
         plt2 = ggplot(node_df[node_df.Ranked]) + geom_point(aes(x="Iteration",y="Sum_log_prob", color="N_high+N_med"))
@@ -298,51 +338,9 @@ def runSNAPS(system_args):
         plt4.save(output_dir/"test_history_total_mismatch.pdf", verbose=False)
         plt5.save(output_dir/"test_history_chosen_mismatch.pdf", verbose=False)
         
-    #### Output the results
-        
-    a.assign_df.to_csv(output_dir/"assign_df.tsv", sep="\t", float_format="%.3f",
-                           index=False)
-    logger.info("Finished writing results to assign_df.tsv")
-
-    if (a.pars["alt_assignments"] > 0):
-        a.alt_assign_df.to_csv(output_dir/"alt_assign_df.tsv", sep="\t", float_format="%.3f",
-                                index=False)
-        logger.info("Finished writing alternative assignment results to alt_assign_df.tsv")
-
     #### Write chemical shift lists
     a.output_shiftlist(output_dir/"assigned_shifts.txt", args.shift_output_type,
                         confidence_list=args.shift_output_confidence)
-
-    #### Make some plots
-    plots = []
-    if args.hsqc_plot:
-        hsqc_plot = a.plot_hsqc(output_dir/"hsqc_plot.htm", "html")
-        logger.info("Finished writing HSQC plot to hsqc_plot.htm")
-        plots += [hsqc_plot]
-
-    if args.strip_plot:
-        strip_plot = a.plot_strips(output_dir/"strip_plot.htm", "html")
-        logger.info("Finished writing strip plot to strip_plot.htm")
-        plots += [strip_plot]
-
-    if args.probability_plot:
-        matching = a.assign_df.loc[:,["Res_name","SS_name"]]
-        prob_plot = a.plot_prob_matrix(a.log_prob_matrix, matching, -10, 0,
-                                    output_dir/"probability_plot.htm", "html",
-                                    plot_width=750)
-        plots += [prob_plot]
-   
-    if a.pars["triplet_prob_iterations"] > 0:
-        for i in range(a.pars["triplet_prob_iterations"]):
-            triplet_assign_df_list[i+1].to_csv(output_dir/("triplet_assign_df_iteration_%d.tsv" % (i+1)), sep="\t", float_format="%.3f",
-                           index=False)
-            if args.strip_plot:
-                a.plot_strips(output_dir/("triplet_strip_plot_iteration_%d.htm" % (i+1)), "html", assign_df=triplet_assign_df_list[i+1])
-            if args.probability_plot:
-                matching = a.assign_df.loc[:,["Res_name","SS_name"]]
-                a.plot_prob_matrix(triplet_log_prob_list[i+1], matching, -10, 0,
-                                            output_dir/("triplet_probability_plot_iteration_%d.htm" % (i+1)), "html",
-                                            plot_width=750)
 
     # Close the log file
     logger.handlers[0].close()
