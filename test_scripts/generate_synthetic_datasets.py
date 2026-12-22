@@ -192,7 +192,8 @@ for x in range(args.N):
 
     # Remove random spin systems
     row_mask = rng_missing.random(size=len(df.index))<pars["fraction_missing_SS"]
-    df = df.loc[~row_mask, :]
+    obs_cols = atom_list_all
+    df.loc[row_mask, obs_cols] = np.nan
 
     synthetic_datasets += [df.copy()]
 
@@ -203,7 +204,6 @@ output_dir.mkdir(parents=True, exist_ok=True)
 for i in range(args.N):
     target_dir = output_dir/str(i+1)
     target_dir.mkdir(parents=True, exist_ok=True)
-
     # Print sequence
     sequence = "".join(list(synthetic_datasets[i].loc[~synthetic_datasets[i].Spurious,"Res_type"]))
     with open(target_dir/"sequence.txt", 'w') as fp:
@@ -213,6 +213,9 @@ for i in range(args.N):
     columns = ["Res_name"]+pars["atom_list"]+pars["seq_atom_list"]
     obs_df = synthetic_datasets[i].loc[synthetic_datasets[i].Res_type!="P", columns]    # remove prolines and unneeded columns
     obs_df = obs_df.rename(columns={"Res_name":"SS_name"})
+    # Remove spin systems with 0 observed shifts
+    obs_df["N_shifts"] = (~obs_df.loc[:, pars["atom_list"]+pars["seq_atom_list"]].isna()).sum(axis=1)   
+    obs_df = obs_df[obs_df.N_shifts>0]
     obs_df.to_csv(target_dir/"observed_shifts.tsv", float_format="%.2f", index=False, sep="\t")
 
     # Print predictions

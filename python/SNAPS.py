@@ -260,7 +260,10 @@ def runSNAPS(system_args):
     a.log_prob_matrix = a.calc_log_prob_matrix()
     # a.calc_log_prob_matrix_old()
     a.calc_mismatch_matrix()
-
+    # Check whether making the mismatch matrix worked
+    if not hasattr(a, "allowed_links_matrix"):
+        a.pars["triplet_prob_iterations"] = 0   # If creating mismatch matrix failed, you can't do triplet probabilities
+    
     if a.pars["iterate_until_consistent"] == 1:
         a.assign_df = a.find_consistent_assignments(set_assign_df=True)
     else:
