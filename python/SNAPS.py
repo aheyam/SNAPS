@@ -204,40 +204,18 @@ def runSNAPS(system_args):
 
     #### Do the analysis
     a.prepare_obs_preds()
-    a.prob_matrix = a.calc_prob_matrix(normalise_by="SS")
 
     if "estimate_atom_sd" in a.pars["test_pars"].keys() and a.pars["test_pars"]["estimate_atom_sd"]:
-            a.log_prob_matrix = a.calc_log_prob_matrix()
-            tmp = a.assign_from_preds(set_assign_df=False)
-            tmp2 = tmp.loc[:,[]]
-            atom_set = set(tmp.columns).intersection(a.pars["atom_set"])
-            for atom in atom_set:
-                tmp2[atom] = tmp[atom] - tmp[atom+"_pred"]
-            measured_atom_sd = tmp2.std().sort_index().round(3).to_dict()
-            # breakpoint()
-            # print(measured_atom_sd)
-            a.pars["atom_sd"] = measured_atom_sd
-            a.prob_matrix = a.calc_prob_matrix(normalise_by="SS")
+        a.pars["atom_sd"] = a.estimate_atom_prediction_errors()
+    
+    a.prob_matrix = a.calc_prob_matrix(normalise_by="SS")
 
     if a.pars["fill_missing_predictions_with_generic"]:
-        a.create_generic_predictions()
-        a.generic_prob_matrix = a.calc_generic_prob_matrix(only_missing_preds=True)
-        # breakpoint()
-        a.prob_matrix *= a.generic_prob_matrix
-        a.prob_matrix = a.prob_matrix.div(a.prob_matrix.sum(axis=1), axis="rows")
+        a.prob_matrix = a.update_prob_matrix_using_missing_generic_shifts(normalise_by="SS")
 
     if float(a.pars["use_weighted_generic_predictions"])>0.0:
         weight = float(a.pars["use_weighted_generic_predictions"])
-        if weight > 1.0:
-            logger.warning("Configuration parameter 'use_weighted_generic_predictions' must be a number between 0.0 and 1.0 - setting to 1.0")
-            weight = 1.0
-
-        a.create_generic_predictions()
-        a.generic_prob_matrix = a.calc_generic_prob_matrix(only_missing_preds=False)
-        a.original_prob_matrix = a.prob_matrix.copy()
-
-        
-        a.prob_matrix = weight * a.generic_prob_matrix + (1-weight) * a.original_prob_matrix
+        a.prob_matrix = a.update_prob_matrix_using_weighted_generic_preds(weight, normalise_by="SS")
 
     if "assign_by_names" in a.pars["test_pars"].keys() and a.pars["test_pars"]["assign_by_names"]:
         import pandas as pd

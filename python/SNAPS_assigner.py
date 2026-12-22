@@ -687,6 +687,29 @@ class SNAPS_assigner:
 
         return(self.obs, self.preds)
 
+    def estimate_atom_prediction_errors(self):
+        """Estimate the prediction error for each atom type by running a test 
+        assignment, and calculating the standard deviation of the results.
+        
+        To be run after obs and preds have been imported, and prepare_obs_preds()
+        has been run.
+        
+        Returns
+        A dictionary containing the estimated prediction errors"""
+        # Run the test assignment
+        prob_matrix = self.calc_prob_matrix(normalise_by="SS")
+        log_prob_matrix = self.calc_log_prob_matrix(prob_matrix)
+        tmp = self.assign_from_preds(log_prob_matrix, set_assign_df=False)
+
+        # Estimate the prediction errors
+        tmp2 = tmp.loc[:,[]]
+        atom_set = set(tmp.columns).intersection(self.pars["atom_set"])
+        for atom in atom_set:
+            tmp2[atom] = tmp[atom] - tmp[atom+"_pred"]
+        measured_atom_sd = tmp2.std().sort_index().round(3).to_dict()
+
+        return(measured_atom_sd)
+
     def calc_prob_matrix(self, preds=None, atom_sd=None, atom_res_sd=None, 
                          glycine_CB_penalty=10e-10, delta_correlation=None, 
                          normalise_by=None, penalty_for_missing_obs=2, probability_of_missing_preds=1.0):
@@ -844,7 +867,7 @@ class SNAPS_assigner:
         # self.prob_matrix = prob_matrix
         return(prob_matrix)
 
-    def calc_generic_prob_matrix(self, only_missing_preds=True, normalise_by=None):
+    def calc_generic_prob_matrix(self, generic_preds=None, only_missing_preds=True, normalise_by=None):
         """Calculate a probability matrix using generic shift predictions.
         This can be used in place of the probability matrix from predictions, 
         or used to compensate for missing predictions.
@@ -855,7 +878,8 @@ class SNAPS_assigner:
 
         Returns
         The probability matrix"""
-        generic_preds = self.generic_preds.copy()
+        if generic_preds is None:
+            generic_preds = self.generic_preds.copy()
         preds = self.aligned_preds
 
         # Remove generic predictions for atoms with a real prediction
@@ -877,6 +901,44 @@ class SNAPS_assigner:
             generic_prob_matrix = (generic_prob_matrix / generic_prob_matrix.sum(axis=1))
 
         return(generic_prob_matrix)
+
+    def update_prob_matrix_using_missing_generic_shifts(self, normalise_by=None):
+        """Modify a probability matrix with generic probabilities for atoms with missing predictions.
+        
+        Returns
+        The updated probability matrix
+        """
+        generic_preds = self.create_generic_predictions()
+        
+        # Create a generic probability matrix, using only atoms with missing predictions
+        generic_prob_matrix = self.calc_generic_prob_matrix(generic_preds=generic_preds, only_missing_preds=True)
+        prob_matrix = self.prob_matrix * generic_prob_matrix
+
+        # Normalise by spin system
+        if normalise_by == "SS":
+            prob_matrix = prob_matrix.div(prob_matrix.sum(axis=1), axis="rows")
+        elif normalise_by == "Res":
+            prob_matrix = prob_matrix.div(prob_matrix.sum(axis=0), axis="columns")
+
+        return(prob_matrix)
+
+    def update_prob_matrix_using_weighted_generic_preds(self, weight=0.5, normalise_by=None):
+        """Modify a probability matrixby combining with a generic probability matrix.
+
+        Returns
+        The updated probability matrix
+        """
+        if (weight>1.0) or (weight<0.0):
+            self.logger.warning("Configuration parameter 'use_weighted_generic_predictions' must be a number between 0.0 and 1.0 - skipping this stage.")
+            return(self.prob_matrix)
+
+        self.create_generic_predictions()
+        self.generic_prob_matrix = self.calc_generic_prob_matrix(only_missing_preds=False, normalise_by=normalise_by)
+        self.original_prob_matrix = self.prob_matrix.copy()
+
+        self.prob_matrix = weight*self.generic_prob_matrix + (1-weight)*self.original_prob_matrix
+
+        return(self.prob_matrix)
 
     def calc_log_prob_matrix(self, prob_matrix=None):
         """Calculate a log probability matrix from a probability matrix
