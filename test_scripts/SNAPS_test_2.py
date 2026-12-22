@@ -191,9 +191,9 @@ if args.analyse:
     summary_df.N_pred_shifts = summary_df.N_pred_shifts.astype(float)
     
     plt = ggplot() 
-    plt = plt + geom_bar(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y="Pc_correct"), stat="identity")
-    plt = plt + geom_point(data=summary_df[summary_df.ID!="Sum"], mapping=aes(x="Test", y="Pc_correct", group="ID", fill="N_obs_shifts"), alpha=0.75, position=position_dodge(width=0.75))
-    plt = plt + geom_label(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Test", y=0, label="Pc_correct"), va="bottom", size=8, format_string="{:.1f}%")
+    plt = plt + geom_bar(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Strategy", y="Pc_correct"), stat="identity")
+    plt = plt + geom_point(data=summary_df[summary_df.ID!="Sum"], mapping=aes(x="Strategy", y="Pc_correct", group="ID", fill="N_obs_shifts"), alpha=0.75, position=position_dodge(width=0.75))
+    plt = plt + geom_label(data=summary_df[summary_df.ID=="Sum"], mapping=aes(x="Strategy", y=0, label="Pc_correct"), va="bottom", size=8, format_string="{:.1f}%")
     # plt = plt + scale_fill_brewer(type="qual", palette=6)
     plt = plt + scale_fill_continuous("gist_rainbow")
     plt = plt + scale_y_continuous(breaks=[0,20,40,60,80,100])
@@ -220,7 +220,7 @@ if args.analyse:
         panel_totals = s.groupby(panel).transform("sum")
         return (s / panel_totals) * 100
 
-    acc_df = assignments_df.groupby(["Dataset", "Test", "Confidence"], dropna=False)["Correct"].mean().mul(100).reset_index(name="acc_pct")
+    acc_df = assignments_df.groupby(["Dataset", "Strategy", "Confidence"], dropna=False)["Correct"].mean().mul(100).reset_index(name="acc_pct")
     # acc_df = assignments_df.groupby(["Confidence"], dropna=False)["Correct"].mean().mul(100).reset_index(name="acc_pct")
 
     acc_df["label"] = acc_df["acc_pct"].map(lambda v: f"{v:.0f}%")
@@ -232,9 +232,9 @@ if args.analyse:
     plt = plt + geom_line(data=acc_df, mapping=aes(x="Confidence", y="acc_pct", group=1))
     plt = plt + geom_point(data=acc_df, mapping=aes(x="Confidence", y="acc_pct"))
     try:
-            plt = plt + facet_grid(rows="Dataset", cols="Test")
+            plt = plt + facet_grid(rows="Dataset", cols="Strategy")
     except TypeError:
-        plt = plt + facet_grid("Dataset ~ Test")
+        plt = plt + facet_grid("Dataset ~ Strategy")
         print("Type error when using facet_grid(rows='Dataset')")
     plt = plt + scale_fill_brewer(type="qual", palette=6)
     plt = plt + theme_bw()
