@@ -5,8 +5,6 @@ Main SNAPS script for assigning an observed shift list based on predicted shifts
 
 @author: aph516
 """
-from tabulate import tabulate
-
 from SNAPS_importer import SNAPS_importer
 from SNAPS_assigner import SNAPS_assigner
 import logging
@@ -182,7 +180,7 @@ def runSNAPS(system_args):
 
         a.simulate_pred_shifts(args.shift_file, atom_errors, args.sim_pred_seed)
     else:
-        preds_2 = a.import_pred_shifts_2(args.pred_file, args.pred_type)
+        preds_2 = a.import_pred_shifts(args.pred_file, args.pred_type)
         a.map_preds_to_sequence(a.seq_df, preds_2)
         a.preds = a.aligned_preds
 
@@ -258,7 +256,6 @@ def runSNAPS(system_args):
     #     a.prob_matrix = a.prob_matrix.div(a.prob_matrix.sum(axis=1), axis="rows")
 
     a.log_prob_matrix = a.calc_log_prob_matrix()
-    # a.calc_log_prob_matrix_old()
     a.calc_mismatch_matrix()
     # Check whether making the mismatch matrix worked
     if not hasattr(a, "allowed_links_matrix"):
@@ -290,7 +287,6 @@ def runSNAPS(system_args):
                 triplet_prob_list += [triplet_prob_matrix]
                 triplet_log_prob_list += [triplet_log_prob_matrix]
                 triplet_assign_df_list += [triplet_assign_df]
-       
             
     if a.pars["iterate_until_consistent"] == 2:
         high_conf_assn = a.assign_df.loc[a.assign_df.Confidence=="High", ["Res_name", "SS_name"]]
@@ -324,27 +320,8 @@ def runSNAPS(system_args):
         plt4.save(output_dir/"test_history_total_mismatch.pdf", verbose=False)
         plt5.save(output_dir/"test_history_chosen_mismatch.pdf", verbose=False)
         
-        # breakpoint()
-
-
-    
     #### Output the results
-    
-    # Tabulate doesn't account for if some atom types are missing.
-    # headings = '''
-    #     Res_name Res_N Res_type SS_name Dummy_res Dummy_SS CA CA_pred HA HA_pred H H_pred CB CB_pred
-    #      C C_pred N N_pred Log_prob Max_mismatch_m1 Max_mismatch_p1 Num_good_links_m1 
-    # '''.split()
-    # table = []
-    # for df_index, df_row in a.assign_df.iterrows():
-    #     table_row = []
-    #     table.append(table_row)
-    #     for heading in headings:
-    #         table_row.append(df_row[heading])
-
-    # with open(args.output_file, 'w') as fp:
-    #     print(tabulate(table, tablefmt='plain', headers=headings), file=fp)
-    
+        
     a.assign_df.to_csv(output_dir/"assign_df.tsv", sep="\t", float_format="%.3f",
                            index=False)
     logger.info("Finished writing results to assign_df.tsv")
