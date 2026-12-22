@@ -27,11 +27,13 @@ parser.add_argument("-p", "--python_cmd", default="python")
 parser.add_argument("--assign", action="store_true", help="Do SNAPS assignment for selected tests.")
 parser.add_argument("--analyse", action="store_true", help="Analyse results for selected tests.")
 parser.add_argument("-N", default=None, help="Limit to first N datasets.")
-parser.add_argument("-t", "--test", nargs="+", default="all",
-                    help="Specify a particular test(s) to run.")
+parser.add_argument("-s", "--strategy", nargs="+", default="all",
+                    help="Specify a particular strategy(s) to run.")
 parser.add_argument("-d", "--data", nargs="+", default="all",
                     help="Specify a particular dataset(s) to use.")
 parser.add_argument("--strip_plot", action="store_true", help="Make strip plots when doing SNAPS assignment.")
+parser.add_argument("--hsqc_plot", action="store_true", help="Output an HSQC plot of the assignments.")
+parser.add_argument("--probability_plot", action="store_true", help="Output a heatmap of the residue assignment probabilities.")
 args = parser.parse_args()
 
 path = Path(args.SNAPS_path)
@@ -47,9 +49,9 @@ if args.data=="all":
 else:
     active_datasets = args.data
 
-#### Define tests to run
+#### Define strategies to run
 # Need to say what config file to use,
-test_df = pd.DataFrame({"test_name":["basic",
+strategy_df = pd.DataFrame({"strategy_name":["basic",
                                      "delta_corr",
                                      "generic",
                                      "generic_weighted",
@@ -59,7 +61,7 @@ test_df = pd.DataFrame({"test_name":["basic",
                                      "triplet_generic_05",
                                      "triplet_generic_10",
                                      "_perfect"],
-                        "subtest_of":["triplet",    # eg. basic assignment is carried out as part of triplet, so the assignment doesn't need to be run twice.
+                        "substrategy_of":["triplet",    # eg. basic assignment is carried out as part of triplet, so the assignment doesn't need to be run twice.
                                       "delta_corr",
                                       "triplet_generic_10",
                                       "generic_weighted",
@@ -99,15 +101,15 @@ test_df = pd.DataFrame({"test_name":["basic",
                                    "SNAPS with 5 iterations of triplet probability method, missing preds filled with generic.",
                                    "SNAPS with 10 iterations of triplet probability method, missing preds filled with generic.",
                                    "SNAPS/Hungarian, but Res_name encouraged to match SS_name - useful if spin systems already assigned."]})
-test_df.index = test_df.test_name
-test_df.index.name = None
+strategy_df.index = strategy_df.strategy_name
+strategy_df.index.name = None
 
 # breakpoint()
 
-if args.test=="all":
-    active_tests = test_df.test_name.unique()
+if args.strategy=="all":
+    active_strategies = strategy_df.strategy_name.unique()
 else:
-    active_tests = args.test
+    active_strategies = args.strategy
 
 
 #### Run the tests
@@ -115,15 +117,15 @@ assignments_df = None
 summary_df = None
 
 for dataset in active_datasets:
-    for test in active_tests:
+    for strategy in active_strategies:
         id_list = list(dataset_df.loc[(dataset_df.dataset==dataset) & dataset_df.include, "ID"])
-        parent_test = test_df.subtest_of[test]
+        parent_strategy = strategy_df.substrategy_of[strategy]
         if args.N is not None:
             id_list = id_list[0:int(args.N)]
         if args.assign:
-            if (test != parent_test) and (parent_test in active_tests):
-                print(test, "not assigned, as it is a subtest of", parent_test)
-                pass    # Don't run if the test is a subset of a different test, and the parent test is going to be run
+            if (strategy != parent_strategy) and (parent_strategy in active_strategies):
+                print(strategy, "not assigned, as it is a substrategy of", parent_strategy)
+                pass    # Don't run if the strategy is a subset of a different strategy, and the parent strategy is going to be run
             else:
                 for id in id_list:
                     if args.assign:
@@ -131,35 +133,39 @@ for dataset in active_datasets:
                         cmd = [args.python_cmd, (path/"python/SNAPS.py").as_posix(),
                             path/dataset_df.obs_file[id], 
                             path/dataset_df.preds_file[id], 
-                            path/"output/test_2"/dataset/parent_test/dataset_df.out_name[id],
+                            path/"output/test_2"/dataset/parent_strategy/dataset_df.out_name[id],
                             "--seq_file", path/dataset_df.seq_file[id], 
-                            "-c", path/"config/test"/test_df.config_file[parent_test],
+                            "-c", path/"config/test"/strategy_df.config_file[parent_strategy],
                             "--shift_type", dataset_df.obs_format[id], 
                             "--pred_type", dataset_df.preds_format[id],
                             "--atom_set", dataset_df.atom_set[id]]
                         if args.strip_plot:
                             cmd += ["--strip_plot"]
-                        print(dataset+" - "+parent_test+": "+id)
+                        if args.hsqc_plot:
+                            cmd += ["--hsqc_plot"]
+                        if args.probability_plot:
+                            cmd += ["--probability_plot"]
+                        print(dataset+" - "+parent_strategy+": "+id)
                         run(cmd)
 
         if args.analyse:
             try:
-                assignment_results = collect_assignment_results(path/"output"/"test_2"/dataset/parent_test, 
+                assignment_results = collect_assignment_results(path/"output"/"test_2"/dataset/parent_strategy, 
                                                                 dataset_df, ID_list=id_list, 
-                                                                assignment_file=test_df.assignment_file[test])
+                                                                assignment_file=strategy_df.assignment_file[strategy])
             except FileNotFoundError:
-                print("File", (path/"output"/"test_2"/dataset/parent_test/test_df.assignment_file[test]).as_posix(), "not found.")
+                print("File", (path/"output"/"test_2"/dataset/parent_strategy/strategy_df.assignment_file[strategy]).as_posix(), "not found.")
             except:
-                print("Other error:", dataset, test) 
+                print("Other error:", dataset, strategy) 
             else:
-                (path/"output"/"test_2"/dataset/test).mkdir(parents=True, exist_ok=True)    # Create output directory, in case it doesn't already exist
-                assignment_results.to_csv(path/"output"/"test_2"/dataset/test/"assignment_results.tsv", sep="\t", float_format="%.3f")
+                (path/"output"/"test_2"/dataset/strategy).mkdir(parents=True, exist_ok=True)    # Create output directory, in case it doesn't already exist
+                assignment_results.to_csv(path/"output"/"test_2"/dataset/strategy/"assignment_results.tsv", sep="\t", float_format="%.3f")
                 assignment_summary = summarise_results(assignment_results)
-                assignment_summary.to_csv(path/"output"/"test_2"/dataset/test/"assignment_summary.tsv", sep="\t", float_format="%.3f")
+                assignment_summary.to_csv(path/"output"/"test_2"/dataset/strategy/"assignment_summary.tsv", sep="\t", float_format="%.3f")
 
                 # Combine all assignment results into a single dataframe
                 assignment_results["Dataset"] = dataset
-                assignment_results["Test"] = test
+                assignment_results["Strategy"] = strategy
                 if assignments_df is None:
                     assignments_df = assignment_results
                 else:
@@ -167,7 +173,7 @@ for dataset in active_datasets:
 
                 # Combine all assignment summaries into a single dataframe
                 assignment_summary["Dataset"] = dataset
-                assignment_summary["Test"] = test
+                assignment_summary["Strategy"] = strategy
                 assignment_summary.Pc_correct = assignment_summary.Pc_correct.astype(float)
 
                 if summary_df is None:
