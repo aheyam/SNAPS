@@ -89,7 +89,9 @@ class SNAPS_importer:
             hsqc["N"] = hsqc["H"]
             hsqc["H"] = tmp
         
+        hsqc["Spectrum"] = "hsqc"
         hsqc.index = hsqc["SS_name"]
+        hsqc.index.name = None
         
         self.peaklists["hsqc"] = hsqc
         self.roots = hsqc
@@ -167,7 +169,12 @@ class SNAPS_importer:
             if set(dim.keys()) != set(["H","N","C"]):
                 print("Error: couldn't identify "+spectrum+" columns.") 
         elif spectrum == "hnha":
+            print("Note: HNHA not currently supported.") 
             if set(dim.keys()) != set(["H","N","HA"]):
+                print("Error: couldn't identify "+spectrum+" columns.")
+        elif spectrum in ["hnconnh", "hncocannh"]:
+            print("Note: HNcoNNH and HNcocaNNH not currently supported.")
+            if set(dim.keys()) != set(["H","N"]):
                 print("Error: couldn't identify "+spectrum+" columns.")
         else:
             print("Invalid value of argument: spectrum.")

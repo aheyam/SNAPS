@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 from SNAPS_importer import SNAPS_importer
 from SNAPS_assigner import SNAPS_assigner, df_lookup
+from pathlib import Path
 import logging
 import argparse
 import sys
@@ -15,8 +16,9 @@ parser.add_argument("peaklist_csv", default=None,
                     help="""A csv file describing the spectrum type, format and location of peaklists.
                     The columns should be Spectrum, File_type, File_name.
                     The HSQC should be on the first row.""")
-parser.add_argument("out_file", default="obs_shifts.csv",
-                    help="""The file where chemical shifts will be output.""")
+parser.add_argument("out_dir", default=None,
+                    help="""The directory where output will be stored.""")
+
 
 args = parser.parse_args(sys.argv[1:])
 
@@ -31,8 +33,13 @@ for i in peaklists.index:
     else:
         importer.import_3d_peaks(peaklists.File_name[i], peaklists.File_type[i], peaklists.Spectrum[i])
 
+# Export the peaklists as a single file
+Path(args.out_dir).mkdir(parents=True, exist_ok=True)
+all_peaks = pd.concat(importer.peaklists.values(), ignore_index=True)
+all_peaks.to_csv(args.out_dir+"/all_peaks.csv", float_format="%.3f", index=False)
+
+# Export guess at the shift list
 importer.find_shifts_from_peaks()
+importer.obs.to_csv(args.out_dir+"/obs_shifts.csv", sep="\t", float_format="%.3f", index=False)
+tmp = importer.import_obs_shifts(args.out_dir+"/obs_shifts.csv", "snaps_obs")
 
-importer.obs.to_csv(args.out_file, sep="\t", float_format="%.3f", index=False)
-
-tmp = importer.import_obs_shifts(args.out_file, "snaps_obs")
