@@ -429,6 +429,33 @@ class SNAPS_importer:
         obs.index.name = None
         self.obs = obs
         return self.obs
+
+    def import_combined_peaklists(self, filename, atom_set={"H","N","C","CA","CB","C_m1","CA_m1","CB_m1", "HA"}):
+        """Import a combined peaklist from a .csv (as output by SNAPS_peaklist_importer.py).
+        Also create an obs dataframe baed on the HSQC peaks
+        
+        Returns
+        (obs, all_peaks)"""
+        # Read in all peaks
+        all_peaks = pd.read_csv(filename)
+        all_peaks["Peak_name"] = all_peaks.Spectrum + "_" + all_peaks.index.astype(str)
+        all_peaks.index = all_peaks.Peak_name
+        all_peaks.index.name = None
+
+        # Create obs dataframe based on HSQC peaks
+        hsqc_peaks = all_peaks[all_peaks.Spectrum=="hsqc"]
+        obs = hsqc_peaks.loc[:,["SS_name", "H", "N"]]
+
+        other_atoms = atom_set.difference({"H","N"})
+        for atom in other_atoms:    
+            obs[atom] = np.nan
+
+        obs.index = obs.SS_name
+        obs.index.name = None
+
+        self.obs = obs
+        self.all_peaks = all_peaks
+        return(self.obs, self.all_peaks)
     
     def import_aa_type_info(self, filename, offset="i-1"):
         """ Add amino acid type information to previously-imported observed 

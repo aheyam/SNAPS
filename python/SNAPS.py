@@ -32,7 +32,8 @@ def get_arguments(system_args):
     # Information on input files and configuration options
     parser.add_argument("--shift_type",
                         choices=["snaps", "ccpn", "sparky", "mars",
-                                 "xeasy", "nmrpipe", "nef", "test", "snaps_obs"],
+                                 "xeasy", "nmrpipe", "nef", "test",
+                                 "snaps_obs", "test_peaks"],
                         default="snaps", 
                         help="The format of the observed shift file.")
     parser.add_argument("--pred_type",
@@ -195,6 +196,9 @@ def runSNAPS(system_args):
             importer.import_testset_shifts(args.shift_file,
                                            SS_class=AA_class.split(","),
                                            SS_class_m1=AA_class_m1.split(","))
+    elif args.shift_type=="test_peaks":
+        importer.import_combined_peaklists(args.shift_file, atom_set=a.pars["atom_set"])
+        a.all_peaks =  importer.all_peaks
     else:
         importer.import_obs_shifts(args.shift_file, args.shift_type, SS_num=False)
 
