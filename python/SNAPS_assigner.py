@@ -1369,6 +1369,48 @@ class SNAPS_assigner:
             self.assign_df = assign_df
         return(assign_df)
 
+    def find_triplet_assignments(self, iterations=None):
+        """Find the best assignments using the iterated triplet method
+
+        Returns
+        A tuple containing lists of the assignments and triplet log probability at each iteration
+        (triplet_assign_df_list, triplet_log_prob_list)
+        """
+        # Check whether the allowed links matrix exists
+        if not hasattr(self, "allowed_links_matrix"):
+            self.logger.warning("Cannot perform triplet assignment, as allowed_links_matrix was not found.")
+            return(None, None)
+
+        # Set iterations based on parameters
+        if iterations is None:
+            iterations = self.pars["triplet_prob_iterations"]
+
+        triplet_prob_list = []
+        triplet_log_prob_list = []
+        triplet_assign_df_list = []
+
+        for i in range(iterations):
+            if i==0:
+                triplet_prob_matrix = self.calc_triplet_prob_matrix(prob_matrix=self.prob_matrix, normalise_by="SS")
+            else:
+                triplet_prob_matrix = self.calc_triplet_prob_matrix(prob_matrix=triplet_prob_list[i-1], normalise_by="SS")
+
+            # Normalise triplet probability matrixes
+            for j in range(20):
+                triplet_prob_matrix = triplet_prob_matrix.div(triplet_prob_matrix.sum(axis=0), axis="columns")
+                triplet_prob_matrix = triplet_prob_matrix.div(triplet_prob_matrix.sum(axis=1), axis="rows")
+
+            # Calculate triplet log probability matrix and assign
+            triplet_log_prob_matrix = self.calc_log_prob_matrix(triplet_prob_matrix)
+            triplet_assign_df = self.assign_from_preds(log_prob_matrix=triplet_log_prob_matrix, set_assign_df=False)
+            triplet_assign_df = self.add_consistency_info(input_assign_df=triplet_assign_df, threshold=self.pars["seq_link_threshold"])
+            
+            triplet_prob_list += [triplet_prob_matrix]
+            triplet_log_prob_list += [triplet_log_prob_matrix]
+            triplet_assign_df_list += [triplet_assign_df]        
+                        
+        return(triplet_assign_df_list, triplet_log_prob_list)
+    
     def find_alt_assignments(self, N=1, by_ss=True, verbose=False):
         """ Find the next-best assignment(s) for each residue or spin system
 

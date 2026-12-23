@@ -271,33 +271,17 @@ def runSNAPS(system_args):
     if not hasattr(a, "allowed_links_matrix"):
         a.pars["triplet_prob_iterations"] = 0   # If creating mismatch matrix failed, you can't do triplet probabilities                 
     if a.pars["triplet_prob_iterations"] > 0:
-        triplet_prob_list = [a.prob_matrix]
-        triplet_log_prob_list = [a.log_prob_matrix]
-        triplet_assign_df_list = [a.assign_df]
-        for i in range(a.pars["triplet_prob_iterations"]):
-            triplet_prob_matrix = a.calc_triplet_prob_matrix(prob_matrix=triplet_prob_list[i], normalise_by="SS")
-            # Test of probability normalisation
-            for i in range(20):
-                triplet_prob_matrix = triplet_prob_matrix.div(triplet_prob_matrix.sum(axis=0), axis="columns")
-                triplet_prob_matrix = triplet_prob_matrix.div(triplet_prob_matrix.sum(axis=1), axis="rows")
-            
-            triplet_log_prob_matrix = a.calc_log_prob_matrix(triplet_prob_matrix)
-            triplet_assign_df = a.assign_from_preds(log_prob_matrix=triplet_log_prob_matrix, set_assign_df=False)
-            triplet_assign_df = a.add_consistency_info(input_assign_df=triplet_assign_df, threshold=a.pars["seq_link_threshold"])
-            
-            triplet_prob_list += [triplet_prob_matrix]
-            triplet_log_prob_list += [triplet_log_prob_matrix]
-            triplet_assign_df_list += [triplet_assign_df]
+        triplet_assign_df_list, triplet_log_prob_list = a.find_triplet_assignments(iterations=a.pars["triplet_prob_iterations"])
         
         # Output and plots
         for i in range(a.pars["triplet_prob_iterations"]):
-            triplet_assign_df_list[i+1].to_csv(output_dir/("triplet_assign_df_iteration_%d.tsv" % (i+1)), sep="\t", float_format="%.3f",
+            triplet_assign_df_list[i].to_csv(output_dir/("triplet_assign_df_iteration_%d.tsv" % (i+1)), sep="\t", float_format="%.3f",
                             index=False)
             if args.strip_plot:
-                a.plot_strips(output_dir/("triplet_strip_plot_iteration_%d.htm" % (i+1)), "html", assign_df=triplet_assign_df_list[i+1])
+                a.plot_strips(output_dir/("triplet_strip_plot_iteration_%d.htm" % (i+1)), "html", assign_df=triplet_assign_df_list[i])
             if args.probability_plot:
                 matching = a.assign_df.loc[:,["Res_name","SS_name"]]
-                a.plot_prob_matrix(triplet_log_prob_list[i+1], matching, -10, 0,
+                a.plot_prob_matrix(triplet_log_prob_list[i], matching, -10, 0,
                                             output_dir/("triplet_probability_plot_iteration_%d.htm" % (i+1)), "html",
                                             plot_width=750)
                 
