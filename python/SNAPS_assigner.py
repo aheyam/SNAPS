@@ -426,7 +426,7 @@ class SNAPS_assigner:
         self.logger.info("Finished reading in %d predicted residues from %s"
                          % (len(preds.index), filename))
 
-        self.preds = preds
+        self.preds = preds.sort_values("Res_name")
         return(self.preds)
 
     def simulate_pred_shifts(self, filename, sd, seed=None):
@@ -502,7 +502,6 @@ class SNAPS_assigner:
         
         Returns a dataframe with the residues defined in seq_df, with 
         all aligned predictions from preds"""
-
         # Do the alignment
         sequence = seq_df.Res_type.sum()
         pred_sequence = preds.Res_type.dropna().sum()
