@@ -209,6 +209,10 @@ def runSNAPS(system_args):
     #### Do the analysis
     a.prepare_obs_preds()
 
+    a.calc_obs_summary_stats()
+    a.calc_preds_summary_stats()
+    breakpoint()
+
     if "estimate_atom_sd" in a.pars["test_pars"].keys() and a.pars["test_pars"]["estimate_atom_sd"]:
         a.pars["atom_sd"] = a.estimate_atom_prediction_errors()
     

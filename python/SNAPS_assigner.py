@@ -571,7 +571,7 @@ class SNAPS_assigner:
         
         self.aligned_preds = aligned_preds
         return(aligned_preds)
-    
+
     def create_generic_predictions(self):
         """Create a set of predicted shifts based only on residue type. 
         These can be used where there are missing predictions from the structure.
@@ -687,6 +687,56 @@ class SNAPS_assigner:
 
         return(self.obs, self.preds)
 
+    def calc_obs_summary_stats(self):
+        """Calculate useful summary statistics about a dataframe of observed chemical shifts"""
+        self.logger.info("OBSERVED DATA SUMMARY STATISTICS:")
+        N_SS = (~self.obs.Dummy_SS).sum()
+        N_dummy = self.obs.Dummy_SS.sum()
+        s = f"Observed SS dataframe has {N_SS} real spin systems and {N_dummy} dummy spin systems."
+        print(s)
+        self.logger.info(s)
+
+        for atom in "H,N,C,C_m1,CA,CA_m1,CB,CB_m1,N_m1,N_p1,HA".split(","):
+            if atom in self.obs.columns:
+                N_shifts = (~self.obs[atom].isna()).sum()
+                mean_shift = self.obs[atom].mean()
+                min_shift = self.obs[atom].min()
+                max_shift = self.obs[atom].max()  
+                s = f"{atom}: {N_shifts} shifts ({100*N_shifts/N_SS:.0f}% complete), with mean {mean_shift:.2f} and range ({min_shift:.2f}, {max_shift:.2f})"
+                print(s)
+                self.logger.info(s)
+            else:
+                self.logger.info(f"No data for {atom}")
+        return()
+
+    def calc_preds_summary_stats(self):
+        """Calculate summary statistics about predictions (after aligning to a sequence)"""
+        self.logger.info("PREDICTED DATA SUMMARY STATISTICS:")
+        N_res = (~self.aligned_preds.Dummy_res).sum()
+        N_dummy = (self.aligned_preds.Dummy_res).sum()
+        s = f"Predicted residue dataframe has {N_res} residues and {N_dummy} dummy residues"
+        print(s)
+        self.logger.info(s)
+
+        for atom in "H,N,C,C_m1,CA,CA_m1,CB,CB_m1,N_m1,N_p1,HA".split(","):
+            if atom in self.aligned_preds.columns:
+                N_shifts = (~self.aligned_preds[atom].isna()).sum()
+                mean_shift = self.aligned_preds[atom].mean()
+                min_shift = self.aligned_preds[atom].min()
+                max_shift = self.aligned_preds[atom].max()  
+                s = f"{atom}: {N_shifts} shifts ({100*N_shifts/N_res:.0f}% complete), with mean {mean_shift:.2f} and range ({min_shift:.2f}, {max_shift:.2f})"
+                print(s)
+                self.logger.info(s)
+            else:
+                self.logger.info(f"No data for {atom}")
+        return()   
+
+    def calc_peaklist_summary_stats(self):
+        """Calculate summary statistics about a dataframe containing one or more peaklists"""
+        return()
+
+
+    
     def estimate_atom_prediction_errors(self):
         """Estimate the prediction error for each atom type by running a test 
         assignment, and calculating the standard deviation of the results.
