@@ -732,6 +732,25 @@ class SNAPS_assigner:
 
     def calc_peaklist_summary_stats(self):
         """Calculate summary statistics about a dataframe containing one or more peaklists"""
+        self.logger.info("PEAKLIST SUMMARY STATISTICS:")
+        for spec in self.all_peaks.Spectrum.unique():
+            self.logger.info(f"{spec}:")
+            print(f"{spec}:")
+            spec_peaks = self.all_peaks[self.all_peaks.Spectrum==spec]
+            N_peaks = len(spec_peaks.index)
+            N_positive = (spec_peaks.Height>=0).sum()
+            N_negative = (spec_peaks.Height<0).sum()
+            s = f"- {N_peaks} peaks in spectrum ({N_positive} +ve and {N_negative} -ve)"
+            self.logger.info(s)
+            print(s)
+            for atom in ["H","N","C"]:
+                atom_mean = spec_peaks[atom].mean()
+                atom_min = spec_peaks[atom].min()
+                atom_max = spec_peaks[atom].max()
+                # TODO: Further breakdown by +ve and -ve, if present?
+                s = f"- {atom}: mean shift {atom_mean:.2f} and range ({atom_min:.2f}, {atom_max:.2f})"
+                self.logger.info(s)
+                print(s)            
         return()
 
 

@@ -199,6 +199,8 @@ def runSNAPS(system_args):
     elif args.shift_type=="test_peaks":
         importer.import_combined_peaklists(args.shift_file, atom_set=a.pars["atom_set"])
         a.all_peaks =  importer.all_peaks
+        a.calc_peaklist_summary_stats()
+        
     else:
         importer.import_obs_shifts(args.shift_file, args.shift_type, SS_num=False)
 
