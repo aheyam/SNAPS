@@ -684,7 +684,7 @@ class SNAPS_assigner:
         self.obs = obs.copy()
         self.aligned_preds = preds.copy()
 
-        return(self.obs, self.preds)
+        return(self.obs, self.aligned_preds)
 
     def calc_obs_summary_stats(self):
         """Calculate useful summary statistics about a dataframe of observed chemical shifts"""
@@ -750,7 +750,14 @@ class SNAPS_assigner:
                 # TODO: Further breakdown by +ve and -ve, if present?
                 s = f"- {atom}: mean shift {atom_mean:.2f} and range ({atom_min:.2f}, {atom_max:.2f})"
                 self.logger.info(s)
-                print(s)            
+                print(s)     
+                if (N_negative>0) and (N_positive>0) and atom=="C":
+                    pos_mask = spec_peaks.Height>0
+                    pos_mean = spec_peaks.C[pos_mask].mean()
+                    neg_mean = spec_peaks.C[~pos_mask].mean()
+                    s = f"- - +ve mean shift: {pos_mean:.2f}, -ve mean shift: {neg_mean:.2f}"
+                    self.logger.info(s)
+                    print(s)       
         return()
 
 
@@ -895,7 +902,7 @@ class SNAPS_assigner:
             # (necessary for multivariate_normal function)
             delta_mat = np.moveaxis(delta_mat, 0, -1)          
 
-            # Initialise multivariate model and calculate log_pdf
+            # Initialise multivariate model and calculate pdf
             mvn = multivariate_normal(d_mean, d_cov)
             prob_matrix = pd.DataFrame(mvn.pdf(delta_mat),
                                            index=obs.index, columns=preds.index)
@@ -933,6 +940,108 @@ class SNAPS_assigner:
                          prob_matrix.shape[0], prob_matrix.shape[1])
 
         # self.prob_matrix = prob_matrix
+        return(prob_matrix)
+
+    def calc_prob_matrix_from_spectrum(self, spectrum, atom):
+        """Calculate a probability matrix for a single atom type, based on peaks from a single spectrum.
+        The spectrum name (matching to self.all_peaks.Spectrum) and the atom name must be provided
+        
+        Returns
+        A probability matrix"""
+        obs = self.obs.copy()
+        preds = self.aligned_preds.copy()
+        atom_sd = self.pars["atom_sd"]
+        spec_peaks = self.all_peaks[self.all_peaks.Spectrum==spectrum]
+
+        # Calculate matrix matching peaks to HSQC H and N shifts
+        obs_H = pd.DataFrame(obs.H.repeat(len(spec_peaks.index)).values.
+                            reshape([len(obs.index),-1]),
+                            index=obs.index, columns=spec_peaks.index)
+        peak_H = pd.DataFrame(spec_peaks.H.repeat(len(obs.index)).values.
+                            reshape([len(spec_peaks.index),-1]).transpose(),
+                            index=obs.index, columns=spec_peaks.index)
+        delta_H = obs_H - peak_H
+        delta_H = delta_H.fillna(999).astype(float)
+
+        obs_N = pd.DataFrame(obs.N.repeat(len(spec_peaks.index)).values.
+                            reshape([len(obs.index),-1]),
+                            index=obs.index, columns=spec_peaks.index)
+        peak_N = pd.DataFrame(spec_peaks.N.repeat(len(obs.index)).values.
+                            reshape([len(spec_peaks.index),-1]).transpose(),
+                            index=obs.index, columns=spec_peaks.index)
+        delta_N = obs_N - peak_N
+        delta_N = delta_N.fillna(999).astype(float)
+
+        prob_H = pd.DataFrame(norm.pdf(delta_H, scale=0.1), 
+                            index=obs.index, columns=spec_peaks.index)
+        prob_N = pd.DataFrame(norm.pdf(delta_N, scale=0.5), 
+                                        index=obs.index, columns=spec_peaks.index)
+        prob_HN = prob_H * prob_N
+        
+        # Calculate matrix matching peaks to carbon predicted shifts
+        peak_C = pd.DataFrame(spec_peaks.C.repeat(len(preds.index)).values.
+                            reshape([len(spec_peaks.index),-1]),
+                            index=spec_peaks.index, columns=preds.index)
+        preds_C = pd.DataFrame(preds[atom].repeat(len(spec_peaks.index)).values.
+                            reshape([len(preds.index),-1]).transpose(),
+                            index=spec_peaks.index, columns=preds.index)
+
+        delta_C = peak_C - preds_C
+        delta_C = delta_C.fillna(0).astype(float)
+        prob_C = pd.DataFrame(norm.pdf(delta_C, scale=atom_sd[atom]), 
+                            index=spec_peaks.index, columns=preds.index)
+        
+        # Matrix multiply to get the final probability matrix
+        prob_matrix = prob_HN.dot(prob_C)
+
+        return(prob_matrix)
+
+    def calc_prob_matrix_from_peaks(self):
+        """Calculate a probability matrix directly from peaklists
+        The assigner object should have self.obs dataframe derived from the hsqc peaks,
+        and self.all_peaks dataframe containing the peaklists.
+        
+        Returns
+        The probability matrix"""
+        obs = self.obs.copy()
+        preds = self.aligned_preds.copy()
+        atom_sd = self.pars["atom_sd"]
+
+        prob_matrix = pd.DataFrame(1.0, index=obs.index, columns=preds.index)
+        atom_matrix_dict = {} # Dict to store probability matrixes for individual atom types
+
+        for spec in self.all_peaks.Spectrum.unique():
+            if spec=="hnco":
+                atom_matrix_dict["C_m1"] = self.calc_prob_matrix_from_spectrum("hnco", "C_m1")
+                prob_matrix *= atom_matrix_dict["C_m1"]
+            elif spec=="hncocacb":
+                atom_matrix_dict["CA_m1"] = self.calc_prob_matrix_from_spectrum("hncocacb", "CA_m1")
+                prob_matrix *= atom_matrix_dict["CA_m1"]
+                atom_matrix_dict["CB_m1"] = self.calc_prob_matrix_from_spectrum("hncocacb", "CB_m1")
+                prob_matrix *= atom_matrix_dict["CB_m1"]
+            elif spec=="hncacb":
+                atom_matrix_dict["CA"] = self.calc_prob_matrix_from_spectrum("hncacb", "CA")
+                prob_matrix *= atom_matrix_dict["CA"]
+                atom_matrix_dict["CB"] = self.calc_prob_matrix_from_spectrum("hncacb", "CB")
+                prob_matrix *= atom_matrix_dict["CB"]
+            elif spec=="hncaco":
+                atom_matrix_dict["C"] = self.calc_prob_matrix_from_spectrum("hnco", "C")
+                prob_matrix *= atom_matrix_dict["C"]
+            elif spec=="hnca":
+                atom_matrix_dict["CA"] = self.calc_prob_matrix_from_spectrum("hnca", "CA")
+                prob_matrix *= atom_matrix_dict["CA"]
+            elif spec=="hncb":
+                atom_matrix_dict["CB"] = self.calc_prob_matrix_from_spectrum("hncb", "CB")
+                prob_matrix *= atom_matrix_dict["CB"]
+            elif spec=="hncoca":
+                atom_matrix_dict["CA_m1"] = self.calc_prob_matrix_from_spectrum("hncoca", "CA_m1")
+                prob_matrix *= atom_matrix_dict["CA_m1"]
+            elif spec=="hncocb":
+                atom_matrix_dict["CB_m1"] = self.calc_prob_matrix_from_spectrum("hncocb", "CB_m1")
+                prob_matrix *= atom_matrix_dict["CB_m1"]
+            else:
+                pass
+
         return(prob_matrix)
 
     def calc_generic_prob_matrix(self, generic_preds=None, only_missing_preds=True, normalise_by=None):

@@ -210,31 +210,37 @@ def runSNAPS(system_args):
 
     #### Do the analysis
     a.prepare_obs_preds()
-
+    
     a.calc_obs_summary_stats()
     a.calc_preds_summary_stats()
 
-    if "estimate_atom_sd" in a.pars["test_pars"].keys() and a.pars["test_pars"]["estimate_atom_sd"]:
-        a.pars["atom_sd"] = a.estimate_atom_prediction_errors()
-    
-    a.prob_matrix = a.calc_prob_matrix(normalise_by="SS")
+    if args.shift_type=="test_peaks":
+        prob_matrix_HN = a.calc_prob_matrix()
+        prob_matrix_C = a.calc_prob_matrix_from_peaks()
+        a.prob_matrix = prob_matrix_HN * prob_matrix_C
+        breakpoint()
+    else:
+        if "estimate_atom_sd" in a.pars["test_pars"].keys() and a.pars["test_pars"]["estimate_atom_sd"]:
+            a.pars["atom_sd"] = a.estimate_atom_prediction_errors()
+        
+        a.prob_matrix = a.calc_prob_matrix(normalise_by="SS")
 
-    if a.pars["fill_missing_predictions_with_generic"]:
-        a.prob_matrix = a.update_prob_matrix_using_missing_generic_shifts(normalise_by="SS")
+        if a.pars["fill_missing_predictions_with_generic"]:
+            a.prob_matrix = a.update_prob_matrix_using_missing_generic_shifts(normalise_by="SS")
 
-    if float(a.pars["use_weighted_generic_predictions"])>0.0:
-        weight = float(a.pars["use_weighted_generic_predictions"])
-        a.prob_matrix = a.update_prob_matrix_using_weighted_generic_preds(weight, normalise_by="SS")
+        if float(a.pars["use_weighted_generic_predictions"])>0.0:
+            weight = float(a.pars["use_weighted_generic_predictions"])
+            a.prob_matrix = a.update_prob_matrix_using_weighted_generic_preds(weight, normalise_by="SS")
 
-    if "assign_by_names" in a.pars["test_pars"].keys() and a.pars["test_pars"]["assign_by_names"]:
-        import pandas as pd
-        SS_name_matrix = pd.DataFrame(a.prob_matrix.index.repeat(len(a.prob_matrix.index)).values.
-                                    reshape([len(a.prob_matrix.index), -1]),
-                                    index=a.prob_matrix.index, columns=a.prob_matrix.columns)
-        Res_name_matrix = pd.DataFrame(a.prob_matrix.columns.repeat(len(a.prob_matrix.columns)).values.
-                                            reshape([len(a.prob_matrix.columns), -1]).transpose(),
-                                            index=a.prob_matrix.index, columns=a.prob_matrix.columns)
-        a.prob_matrix[SS_name_matrix!=Res_name_matrix] *= 1e-20
+        if "assign_by_names" in a.pars["test_pars"].keys() and a.pars["test_pars"]["assign_by_names"]:
+            import pandas as pd
+            SS_name_matrix = pd.DataFrame(a.prob_matrix.index.repeat(len(a.prob_matrix.index)).values.
+                                        reshape([len(a.prob_matrix.index), -1]),
+                                        index=a.prob_matrix.index, columns=a.prob_matrix.columns)
+            Res_name_matrix = pd.DataFrame(a.prob_matrix.columns.repeat(len(a.prob_matrix.columns)).values.
+                                                reshape([len(a.prob_matrix.columns), -1]).transpose(),
+                                                index=a.prob_matrix.index, columns=a.prob_matrix.columns)
+            a.prob_matrix[SS_name_matrix!=Res_name_matrix] *= 1e-20
 
 
     # Test of probability normalisation
