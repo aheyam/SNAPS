@@ -430,6 +430,43 @@ class SNAPS_importer:
         self.obs = obs
         return self.obs
 
+    def import_multiple_peaklists(self, filename, atom_set={"H","N","C","CA","CB","C_m1","CA_m1","CB_m1", "HA"}):
+        """Import multiple peaklists defined in a peaklists.csv file
+        Also create an obs dataframe based on the HSQC peaks
+                
+        Returns
+        (obs, all_peaks)"""
+
+        peaklists = pd.read_csv(filename)
+
+        # Read in the actual peaklists, then generate the chemical shift data frame
+
+        for i in peaklists.index:
+            if peaklists.Spectrum[i]=="hsqc":
+                self.import_hsqc_peaks(peaklists.File_name[i], peaklists.File_type[i])
+            else:
+                self.import_3d_peaks(peaklists.File_name[i], peaklists.File_type[i], peaklists.Spectrum[i])
+
+        all_peaks = pd.concat(self.peaklists.values(), ignore_index=True)
+        all_peaks["Peak_name"] = all_peaks.Spectrum + "_" + all_peaks.index.astype(str)
+        all_peaks.index = all_peaks.Peak_name
+        all_peaks.index.name = None
+
+        # Create obs dataframe based on HSQC peaks
+        hsqc_peaks = all_peaks[all_peaks.Spectrum=="hsqc"]
+        obs = hsqc_peaks.loc[:,["SS_name", "H", "N"]]
+
+        other_atoms = atom_set.difference({"H","N"})
+        for atom in other_atoms:    
+            obs[atom] = np.nan
+
+        obs.index = obs.SS_name
+        obs.index.name = None
+
+        self.obs = obs
+        self.all_peaks = all_peaks
+        return(self.obs, self.all_peaks)
+
     def import_combined_peaklists(self, filename, atom_set={"H","N","C","CA","CB","C_m1","CA_m1","CB_m1", "HA"}):
         """Import a combined peaklist from a .csv (as output by SNAPS_peaklist_importer.py).
         Also create an obs dataframe baed on the HSQC peaks

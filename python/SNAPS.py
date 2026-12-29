@@ -197,7 +197,7 @@ def runSNAPS(system_args):
                                            SS_class=AA_class.split(","),
                                            SS_class_m1=AA_class_m1.split(","))
     elif args.shift_type=="test_peaks":
-        importer.import_combined_peaklists(args.shift_file, atom_set=a.pars["atom_set"])
+        importer.import_multiple_peaklists(args.shift_file, atom_set=a.pars["atom_set"])
         a.all_peaks =  importer.all_peaks
         a.calc_peaklist_summary_stats()
         
@@ -218,7 +218,6 @@ def runSNAPS(system_args):
         prob_matrix_HN = a.calc_prob_matrix()
         prob_matrix_C = a.calc_prob_matrix_from_peaks()
         a.prob_matrix = prob_matrix_HN * prob_matrix_C
-        breakpoint()
     else:
         if "estimate_atom_sd" in a.pars["test_pars"].keys() and a.pars["test_pars"]["estimate_atom_sd"]:
             a.pars["atom_sd"] = a.estimate_atom_prediction_errors()

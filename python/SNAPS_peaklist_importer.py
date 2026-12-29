@@ -22,7 +22,7 @@ parser.add_argument("out_dir", default=None,
 
 args = parser.parse_args(sys.argv[1:])
 
-peaklists = pd.read_csv(args.peaklist_csv,)
+peaklists = pd.read_csv(args.peaklist_csv)
 
 # Read in the actual peaklists, then generate the chemical shift data frame
 importer = SNAPS_importer()

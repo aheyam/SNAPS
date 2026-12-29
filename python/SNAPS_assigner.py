@@ -1885,7 +1885,7 @@ class SNAPS_assigner:
 
             # Penalise any spin system assignments that don't match a neighbouring confident assignment
             
-            breakpoint()
+            # breakpoint()
             for res in HM_conf_res:
                 # Get the neighbouring residues
                 res_m1 = preds.loc[res,"Res_name_m1"]
